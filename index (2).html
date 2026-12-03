@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Quantum Grid Admin</title>
+<style>
+  :root { --bg:#0f0f1a; --card:#1a1a2e; --line:#2a2a44; --fg:#f2f2f8; --mut:#9a9ab8; --acc:#ffc94d; --ok:#66d98a; --bad:#ff5c7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 16px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  h1 { font-size:22px; margin:0; letter-spacing:.5px; }
+  h1 small { color:var(--mut); font-weight:400; font-size:13px; margin-left:8px; }
+  button, .btn { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
+  button:hover, .btn:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#1b1b00; border-color:var(--acc); font-weight:600; }
+  button.danger { color:var(--bad); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .stat .v { font-size:28px; font-weight:700; color:var(--acc); }
+  .stat .l { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+  h2 { font-size:16px; margin:26px 0 10px; }
+  .links { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .links a { color:var(--fg); text-decoration:none; }
+  .links .t { font-weight:600; } .links .d { color:var(--mut); font-size:12px; margin-top:4px; }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  input[type=search] { flex:1; min-width:180px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; }
+  .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:14px; }
+  table { width:100%; border-collapse:collapse; min-width:560px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; user-select:none; }
+  tr:last-child td { border-bottom:0; }
+  td.num { font-variant-numeric:tabular-nums; }
+  .uid { color:var(--mut); font-size:11px; font-family:ui-monospace,Menlo,monospace; }
+  .msg { color:var(--mut); padding:20px; text-align:center; }
+  .err { color:var(--bad); }
+  #login { text-align:center; margin-top:15vh; }
+  #login p { color:var(--mut); }
+  .confirm { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:16px; }
+  .confirm.on { display:flex; }
+  .confirm .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:380px; }
+  .confirm .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="setup" class="card" hidden>
+    <b>Setup needed.</b> Open <code>index.html</code> and paste your Firebase web app config into <code>FIREBASE_CONFIG</code>.
+  </div>
+
+  <div id="login" hidden>
+    <h1>Quantum Grid Admin</h1>
+    <p>Private. Sign in with the admin Google account.</p>
+    <button class="primary" id="signin">Sign in with Google</button>
+    <p id="loginerr" class="err"></p>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <h1>Quantum Grid <small id="who"></small></h1>
+      <div>
+        <button id="refresh">Refresh</button>
+        <button id="signout">Sign out</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card stat"><div class="v" id="sPlayers">-</div><div class="l">Players</div></div>
+      <div class="card stat"><div class="v" id="sTop">-</div><div class="l">Top score</div></div>
+      <div class="card stat"><div class="v" id="sAvg">-</div><div class="l">Average score</div></div>
+      <div class="card stat"><div class="v" id="sWeek">-</div><div class="l">Active, last 7 days</div></div>
+      <div class="card stat"><div class="v" id="sToday">-</div><div class="l">Active today</div></div>
+    </div>
+
+    <h2>Players and scores</h2>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search by name or user ID">
+      <button id="csv">Download CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th data-k="rank">#</th><th data-k="name">Name</th><th data-k="score">Score</th><th data-k="updated">Last played</th><th></th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="5" class="msg">Loading...</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2>Other dashboards</h2>
+    <div class="links">
+      <a class="card" href="https://play.google.com/console/" target="_blank" rel="noopener"><div class="t">Play Console</div><div class="d">Installs, ratings, reviews, crashes and ANRs, releases.</div></a>
+      <a class="card" href="https://admob.google.com/" target="_blank" rel="noopener"><div class="t">AdMob</div><div class="d">Ad earnings, impressions, fill rate, eCPM.</div></a>
+      <a class="card" id="lnkFirebase" href="https://console.firebase.google.com/" target="_blank" rel="noopener"><div class="t">Firebase console</div><div class="d">Sign-ins, database usage, analytics (once added).</div></a>
+    </div>
+  </div>
+</div>
+
+<div class="confirm" id="confirm"><div class="box">
+  <b>Delete this player?</b>
+  <p id="confirmText" style="color:var(--mut)"></p>
+  <div class="row"><button id="no">Cancel</button><button class="danger" id="yes">Delete</button></div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// 1) Paste your Firebase WEB app config here (Firebase console > Project settings > Your apps > Web app).
+//    These values are not secrets; the Firestore rules and the admin email below protect the data.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
+  authDomain: "central-cinema-516509-v4.firebaseapp.com",
+  projectId: "central-cinema-516509-v4",
+  appId: "1:441043379532:web:c61d8e861d092c20d91be9"
+};
+// 2) The only account allowed in. Must match the email in your Firestore rules.
+const ADMIN_EMAIL = "meetharia57@gmail.com";
+
+const $ = id => document.getElementById(id);
+const show = (id, on) => { $(id).hidden = !on; };
+
+if (FIREBASE_CONFIG.apiKey.startsWith("PASTE")) { show("setup", true); }
+else {
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  $("lnkFirebase").href = "https://console.firebase.google.com/project/" + FIREBASE_CONFIG.projectId;
+
+  let all = [], sortKey = "score", sortDir = -1, pendingDelete = null;
+
+  $("signin").onclick = async () => {
+    $("loginerr").textContent = "";
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+    catch (e) { $("loginerr").textContent = "Sign-in failed: " + (e.code || e.message); }
+  };
+  $("signout").onclick = () => signOut(auth);
+  $("refresh").onclick = load;
+
+  onAuthStateChanged(auth, user => {
+    const ok = user && user.emailVerified && user.email === ADMIN_EMAIL;
+    if (user && !ok) { signOut(auth); $("loginerr").textContent = "That account is not an admin."; }
+    show("login", !ok); show("app", ok);
+    if (ok) { $("who").textContent = user.email; load(); }
+  });
+
+  async function load() {
+    $("rows").innerHTML = '<tr><td colspan="5" class="msg">Loading...</td></tr>';
+    try {
+      const snap = await getDocs(query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(1000)));
+      all = snap.docs.map((d, i) => {
+        const x = d.data();
+        return { uid: d.id, name: x.name || "Player", score: Number(x.score) || 0, updated: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0 };
+      });
+      all.forEach((p, i) => p.rank = i + 1);
+      stats(); render();
+    } catch (e) {
+      $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) + '</td></tr>';
+    }
+  }
+
+  function stats() {
+    const n = all.length, now = Date.now(), day = 86400000;
+    $("sPlayers").textContent = n.toLocaleString();
+    $("sTop").textContent = n ? all[0].score.toLocaleString() : "-";
+    $("sAvg").textContent = n ? Math.round(all.reduce((a, p) => a + p.score, 0) / n).toLocaleString() : "-";
+    $("sWeek").textContent = all.filter(p => now - p.updated < 7 * day).length;
+    $("sToday").textContent = all.filter(p => now - p.updated < day).length;
+  }
+
+  function render() {
+    const term = $("q").value.trim().toLowerCase();
+    let list = all.filter(p => !term || p.name.toLowerCase().includes(term) || p.uid.toLowerCase().includes(term));
+    list.sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
+    });
+    $("rows").innerHTML = list.length ? list.map(p =>
+      `<tr><td class="num">${p.rank}</td><td>${esc(p.name)}<div class="uid">${esc(p.uid)}</div></td>` +
+      `<td class="num">${p.score.toLocaleString()}</td><td>${p.updated ? new Date(p.updated).toLocaleString() : "-"}</td>` +
+      `<td><button class="danger" data-del="${esc(p.uid)}">Delete</button></td></tr>`
+    ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
+  }
+
+  $("q").oninput = render;
+  document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "name" || k === "rank") ? 1 : -1; }
+    render();
+  });
+
+  $("rows").onclick = e => {
+    const uid = e.target.dataset && e.target.dataset.del;
+    if (!uid) return;
+    const p = all.find(x => x.uid === uid);
+    pendingDelete = uid;
+    $("confirmText").textContent = p.name + " (score " + p.score.toLocaleString() + ") will be removed from the leaderboard. Their account stays; they can post a new score.";
+    $("confirm").classList.add("on");
+  };
+  $("no").onclick = () => { pendingDelete = null; $("confirm").classList.remove("on"); };
+  $("yes").onclick = async () => {
+    const uid = pendingDelete; $("no").onclick();
+    try { await deleteDoc(doc(db, "leaderboard", uid)); await load(); }
+    catch (e) { alert_("Delete failed: " + (e.code || e.message)); }
+  };
+  function alert_(t) { $("rows").insertAdjacentHTML("afterbegin", '<tr><td colspan="5" class="msg err">' + esc(t) + '</td></tr>'); }
+
+  $("csv").onclick = () => {
+    const lines = ["rank,name,score,last_played,user_id"].concat(all.map(p =>
+      [p.rank, '"' + p.name.replace(/"/g, '""') + '"', p.score, p.updated ? new Date(p.updated).toISOString() : "", p.uid].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = "quantum-grid-players.csv"; a.click();
+  };
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+}
+</script>
+</body>
+</html>
