@@ -22,14 +22,20 @@
   .stat .v { font-size:28px; font-weight:700; color:var(--acc); font-variant-numeric:tabular-nums; }
   .stat .l { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
   .stat.online .v { color:var(--ok); }
+  .stat .who { color:var(--mut); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
   .stat.fake .v { color:var(--bad); }
   .stat.fake.clean .v { color:var(--ok); }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; box-shadow:0 0 0 3px rgba(102,217,138,.2); }
   .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   input[type=search] { flex:1; min-width:180px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; }
   label.chk { display:flex; align-items:center; gap:6px; color:var(--mut); }
-  .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:14px; }
-  table { width:100%; border-collapse:collapse; min-width:640px; }
+  .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:14px; }
+  table { width:100%; border-collapse:collapse; min-width:640px; font-size:14px; }
+  th.r, td.r { text-align:right; }
+  tbody tr:hover td { background:rgba(255,255,255,.03); }
+  td:first-child { font-weight:600; }
+  td.nm .rank { color:var(--mut); font-weight:400; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
+  td.dev, td.seen { white-space:nowrap; }
   th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; user-select:none; white-space:nowrap; }
   tr:last-child td { border-bottom:0; }
@@ -52,16 +58,10 @@
     .wrap { padding:16px 12px 40px; }
     .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
     .stat .v { font-size:24px; }
-    .tablewrap { border:0; overflow:visible; }
-    table, thead, tbody, tr, td { display:block; min-width:0; width:100%; }
-    thead { display:none; }
-    tr { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:10px; }
-    td { border:0; padding:6px 0; display:flex; justify-content:space-between; gap:12px; text-align:right; }
-    td::before { content:attr(data-l); color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; text-align:left; flex:none; }
-    td[data-l="Name"] { display:block; text-align:left; font-size:16px; font-weight:600; border-bottom:1px solid var(--line); padding-bottom:8px; }
-    td[data-l="Name"]::before { content:none; }
-    td.msg { display:block; text-align:center; }
-    td.msg::before { content:none; }
+    /* The player list stays a real grid on phones: swipe sideways, the name column stays put. */
+    table { min-width:600px; }
+    th, td { padding:9px 10px; }
+    th:first-child, td:first-child { position:sticky; left:0; background:var(--card); z-index:1; box-shadow:1px 0 0 var(--line); max-width:170px; }
     .links { grid-template-columns:1fr; }
     header > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   }
@@ -90,7 +90,7 @@
     <div class="grid">
       <div class="card stat"><div class="v" id="sTotal">-</div><div class="l">Total players</div></div>
       <div class="card stat"><div class="v" id="sTop">-</div><div class="l">Top score</div></div>
-      <div class="card stat online"><div class="v"><span class="dot"></span><span id="sOnline">-</span></div><div class="l">Online now</div></div>
+      <div class="card stat online"><div class="v"><span class="dot"></span><span id="sOnline">-</span></div><div class="l">Online now</div><div class="who" id="sOnlineWho"></div></div>
       <div class="card stat"><div class="v" id="s24">-</div><div class="l">Active in 24 hours</div></div>
       <div class="card stat"><div class="v" id="s7">-</div><div class="l">Active in 7 days</div></div>
       <div class="card stat"><div class="v" id="s30">-</div><div class="l">Active in 30 days</div></div>
@@ -107,15 +107,15 @@
       <table>
         <thead><tr>
           <th data-k="name">Name</th>
-          <th data-k="classic">Classic best</th>
-          <th data-k="quest">Quest level</th>
+          <th class="r" data-k="classic">Classic best</th>
+          <th class="r" data-k="quest">Quest level</th>
           <th data-k="device">Phone</th>
           <th data-k="seen">Last seen</th>
         </tr></thead>
         <tbody id="rows"><tr><td colspan="5" class="msg">Loading...</td></tr></tbody>
       </table>
     </div>
-    <p class="sub">"Online" means the game is open on screen right now (it checks in every minute). Players on an app version older than this update show their last day played instead of an exact time.</p>
+    <p class="sub">"Online now" means the game is open on screen: it checks in every minute and reports the moment the player leaves. This page updates live. Hold or hover a time to see the exact date. Players on an app version older than this update show their last day played instead of an exact time.</p>
 
     <h2>Other dashboards</h2>
     <div class="links">
@@ -129,7 +129,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
@@ -140,7 +140,9 @@ const FIREBASE_CONFIG = {
 const ADMIN_EMAIL = "meetharia57@gmail.com";
 
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const ONLINE_WINDOW = 3 * MIN; // the app checks in every minute while open
+// Online = the game is open on screen: it checks in every minute, and says "away" the moment the player leaves it.
+const ONLINE_WINDOW = 150000;
+const isOn = p => p.exact && !p.away && Date.now() - p.seen < ONLINE_WINDOW;
 
 const $ = id => document.getElementById(id);
 const show = (id, on) => { $(id).hidden = !on; };
@@ -151,7 +153,8 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 $("lnkFirebase").href = "https://console.firebase.google.com/project/" + FIREBASE_CONFIG.projectId;
 
-let players = [], sortKey = "seen", sortDir = -1, timer = null;
+let players = [], sortKey = "seen", sortDir = -1, timer = null, unsubs = [];
+let instDocs = [], lbDocs = [];
 
 $("signin").onclick = async () => {
   $("loginerr").textContent = "";
@@ -159,29 +162,42 @@ $("signin").onclick = async () => {
   catch (e) { $("loginerr").textContent = "Sign-in failed: " + (e.code || e.message); }
 };
 $("signout").onclick = () => signOut(auth);
-$("refresh").onclick = load;
+$("refresh").onclick = listen;
 
 onAuthStateChanged(auth, user => {
   const ok = user && user.emailVerified && user.email === ADMIN_EMAIL;
   if (user && !ok) { signOut(auth); $("loginerr").textContent = "That account is not an admin."; }
   show("login", !ok); show("app", ok);
   clearInterval(timer);
+  unsubs.forEach(u => u()); unsubs = [];
   if (ok) {
     $("who").textContent = user.email;
-    load();
-    timer = setInterval(load, MIN); // keep "Online now" fresh
+    listen();
+    // Players whose phone goes off or loses internet send nothing more: recheck "Online now" and "Last seen" every 20 s.
+    timer = setInterval(() => { if (!document.hidden && players.length) { stats(); render(); } }, 20000);
   }
 });
 
 // Time in ms from a "yyyy-mm-dd" day (end of that day, local), for older records without lastSeen.
 const dayEnd = d => d ? new Date(d + "T23:59:59").getTime() : 0;
 
-async function load() {
+// Live lists: Firestore sends only what changed (for example a check-in), so the page updates instantly.
+function listen() {
+  unsubs.forEach(u => u());
+  const fail = e => {
+    $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) +
+      '. Check that the new Firestore rules are published.</td></tr>';
+  };
+  unsubs = [
+    onSnapshot(collection(db, "installs"), s => { instDocs = s.docs; build(); }, fail),
+    onSnapshot(collection(db, "leaderboard"), s => { lbDocs = s.docs; build(); }, fail)
+  ];
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && players.length) { stats(); render(); } });
+
+function build() {
   try {
-    const [instSnap, lbSnap] = await Promise.all([
-      getDocs(collection(db, "installs")),
-      getDocs(collection(db, "leaderboard"))
-    ]);
+    const instSnap = { docs: instDocs }, lbSnap = { docs: lbDocs };
     const lb = {};
     lbSnap.docs.forEach(d => { lb[d.id] = d.data(); });
 
@@ -204,6 +220,7 @@ async function load() {
         device: x.device || "",
         seen: exact || dayEnd(x.lastDay),
         exact: !!exact,
+        away: x.away === true,
         firstDay: x.firstDay || "",
         days: Number(x.days) || 0,
         games: Number(x.games) || 0,
@@ -226,7 +243,7 @@ async function load() {
     checkFakes();
     stats();
     render();
-    $("updated").textContent = "Updated " + new Date().toLocaleTimeString() + "  ";
+    $("updated").textContent = "🟢 Live · " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "  ";
   } catch (e) {
     $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) +
       '. Check that the new Firestore rules are published.</td></tr>';
@@ -264,7 +281,9 @@ function stats() {
   $("sTotal").textContent = real.length.toLocaleString();
   const top = players.filter(p => !p.fake.length).reduce((a, p) => Math.max(a, p.classic), 0);
   $("sTop").textContent = top ? top.toLocaleString() : "-";
-  $("sOnline").textContent = real.filter(p => p.exact && now - p.seen <= ONLINE_WINDOW).length;
+  const on = real.filter(isOn);
+  $("sOnline").textContent = on.length;
+  $("sOnlineWho").textContent = on.length ? on.map(p => p.name).join(", ") : "nobody right now";
   $("s24").textContent = within(DAY).toLocaleString();
   $("s7").textContent = within(7 * DAY).toLocaleString();
   $("s30").textContent = within(30 * DAY).toLocaleString();
@@ -275,24 +294,25 @@ function stats() {
   $("fakeCard").classList.toggle("clean", fakes === 0);
 }
 
+const fullDate = t => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 function lastSeen(p) {
-  if (!p.seen) return '<span class="sub">-</span>';
-  const ago = Date.now() - p.seen;
-  if (p.exact && ago <= ONLINE_WINDOW) return '<span class="on"><span class="dot"></span>Online</span>';
+  if (!p.seen) return '<span class="sub">—</span>';
+  if (isOn(p)) return '<span class="on"><span class="dot"></span>Online now</span>';
+  const ms = Date.now() - p.seen;
   if (!p.exact) {
-    // Older records only know the day.
-    const d = Math.floor(ago / DAY);
-    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : agoText(ago);
+    // Older app versions only send the day.
+    const d = Math.floor(ms / DAY);
+    return `<span title="${esc(new Date(p.seen).toLocaleDateString("en-IN"))}">${d <= 0 ? "Today" : d === 1 ? "Yesterday" : ago(p.seen)}</span>`;
   }
-  return agoText(ago);
+  return `<span title="${esc(fullDate(p.seen))}">${ago(p.seen)}</span>`;
 }
-function agoText(ms) {
-  const m = Math.floor(ms / MIN), h = Math.floor(ms / HOUR), d = Math.floor(ms / DAY), mo = Math.floor(d / 30), y = Math.floor(d / 365);
-  if (m < 60) return m + (m === 1 ? " minute ago" : " minutes ago");
-  if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
-  if (d < 30) return d + (d === 1 ? " day ago" : " days ago");
-  if (d < 365) return mo + (mo === 1 ? " month ago" : " months ago");
-  return y + (y === 1 ? " year ago" : " years ago");
+// "5 min ago", "3 h ago", "12 days ago", then the date.
+function ago(t) {
+  const m = (Date.now() - t) / 60000;
+  if (m < 60) return Math.max(1, Math.round(m)) + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " h ago";
+  if (m < 43200) return Math.round(m / 1440) + " days ago";
+  return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function render() {
@@ -304,15 +324,15 @@ function render() {
   list.sort((a, b) => {
     const x = a[sortKey], y = b[sortKey];
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
-  });
-  $("rows").innerHTML = list.length ? list.map(p =>
-    `<tr><td data-l="Name">${esc(p.name)}${p.signedIn ? ' <span class="sub">(signed in)</span>' : ""}` +
-      (p.noRecord ? '<div class="sub">Older app version – phone details appear after they update</div>' : "") +
+  }).sort((a, b) => isOn(b) - isOn(a)); // online players always at the top
+  $("rows").innerHTML = list.length ? list.map((p, i) =>
+    `<tr><td class="nm" data-l="Name"><span class="rank">${i + 1}</span>${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}` +
+      (p.noRecord ? '<div class="sub">Older app – phone shows after update</div>' : "") +
       p.fake.map(w => `<div class="flag">⚠ ${esc(w)}</div>`).join("") + `</td>` +
-    `<td class="num" data-l="Classic best">${p.classic.toLocaleString()}</td>` +
-    `<td class="num" data-l="Quest level"><span>${p.quest}${p.stars !== null ? ` <span class="sub">★ ${p.stars}</span>` : ""}</span></td>` +
-    `<td data-l="Phone">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
-    `<td data-l="Last seen">${lastSeen(p)}</td></tr>`
+    `<td class="num r" data-l="Classic best">${p.classic.toLocaleString()}</td>` +
+    `<td class="num r" data-l="Quest level">${p.quest}${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
+    `<td class="dev" data-l="Phone">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
+    `<td class="seen" data-l="Last seen">${lastSeen(p)}</td></tr>`
   ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
 }
 
