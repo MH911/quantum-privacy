@@ -46,6 +46,25 @@
   #login { text-align:center; margin-top:15vh; }
   #login p { color:var(--mut); }
   [hidden] { display:none !important; }
+  .flag { white-space:normal; }
+  html, body { overflow-x:hidden; }
+  @media (max-width: 700px) {
+    .wrap { padding:16px 12px 40px; }
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    .stat .v { font-size:24px; }
+    .tablewrap { border:0; overflow:visible; }
+    table, thead, tbody, tr, td { display:block; min-width:0; width:100%; }
+    thead { display:none; }
+    tr { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:10px; }
+    td { border:0; padding:6px 0; display:flex; justify-content:space-between; gap:12px; text-align:right; }
+    td::before { content:attr(data-l); color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; text-align:left; flex:none; }
+    td[data-l="Name"] { display:block; text-align:left; font-size:16px; font-weight:600; border-bottom:1px solid var(--line); padding-bottom:8px; }
+    td[data-l="Name"]::before { content:none; }
+    td.msg { display:block; text-align:center; }
+    td.msg::before { content:none; }
+    .links { grid-template-columns:1fr; }
+    header > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  }
 </style>
 </head>
 <body>
@@ -230,7 +249,6 @@ function checkFakes() {
     if (p.games !== null && p.games > 0 && p.questCleared > p.games) why.push("More levels cleared than games played");
     if (p.stars !== null && p.stars > p.questCleared * 3) why.push("More stars than possible");
     if (p.lbScore !== null && p.deviceBest !== null && p.lbScore > p.deviceBest * 1.5 + 1000) why.push("Leaderboard score not seen on the phone");
-    if (p.noRecord && p.classic > 0) why.push("Leaderboard entry with no phone record");
     if (p.device && p.firstDay) {
       const k = p.name.toLowerCase() + "|" + p.device + "|" + p.firstDay;
       if (sameDay[k] >= 3) why.push("Same name and phone installed " + sameDay[k] + " times in one day");
@@ -288,12 +306,13 @@ function render() {
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
   });
   $("rows").innerHTML = list.length ? list.map(p =>
-    `<tr><td>${esc(p.name)}${p.signedIn ? ' <span class="sub">(signed in)</span>' : ""}` +
+    `<tr><td data-l="Name">${esc(p.name)}${p.signedIn ? ' <span class="sub">(signed in)</span>' : ""}` +
+      (p.noRecord ? '<div class="sub">Older app version – phone details appear after they update</div>' : "") +
       p.fake.map(w => `<div class="flag">⚠ ${esc(w)}</div>`).join("") + `</td>` +
-    `<td class="num">${p.classic.toLocaleString()}</td>` +
-    `<td class="num">${p.quest}${p.stars !== null ? ` <span class="sub">★ ${p.stars}</span>` : ""}</td>` +
-    `<td>${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
-    `<td>${lastSeen(p)}</td></tr>`
+    `<td class="num" data-l="Classic best">${p.classic.toLocaleString()}</td>` +
+    `<td class="num" data-l="Quest level"><span>${p.quest}${p.stars !== null ? ` <span class="sub">★ ${p.stars}</span>` : ""}</span></td>` +
+    `<td data-l="Phone">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
+    `<td data-l="Last seen">${lastSeen(p)}</td></tr>`
   ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
 }
 
