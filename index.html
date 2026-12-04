@@ -27,7 +27,7 @@
 <ul>
   <li>your account ID, your display name (your Google name or the username you chose), your best Classic score, your Quantum Quest level and stars, and the time it was updated.</li>
 </ul>
-<p><strong>Anonymous play statistics (all players):</strong> to see how the game is played and which levels are too hard, the app saves in Cloud Firestore a record linked to a random ID created on your device (not your name, email or advertising ID): the first and last day you played, how many days you played, how many games you played, the highest Quantum Quest level you reached, your best Classic score and how many ads you watched. Only the developer can read these records.</p>
+<p><strong>Play statistics (all players):</strong> to see how the game is played, which levels are too hard, and to spot cheating, the app saves in Cloud Firestore a record linked to a random ID created on your device (not your email or advertising ID). It holds: the in-game name you chose, your phone's maker and model (for example "Samsung SM-A546E"), when the game was last open (updated every minute while it is on screen), the first and last day you played, how many days you played, how many games you played, the highest Quantum Quest level you reached, your best Classic score, how many ads you watched and, if you signed in, your leaderboard account ID. Only the developer can read these records.</p>
 <p>Your display name, best Classic score, and Quantum Quest level and stars are visible to other players on the global leaderboard. Your email address and profile picture are not shown to other players.</p>
 
 <h2>Advertising</h2>
@@ -45,7 +45,7 @@
 <p>We use Google services (Firebase Authentication, Cloud Firestore, Google Sign-In, AdMob). Google processes data on our behalf under its own terms and privacy policy: <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Data is sent over encrypted connections.</p>
 
 <h2 id="delete">Deleting your data and account</h2>
-<p><strong>In the app:</strong> open Settings → Account → Delete account. This removes your leaderboard entry and your anonymous play statistics, signs you out, deletes your Firebase sign-in account where possible, and erases your profile, scores and progress stored on the device.</p>
+<p><strong>In the app:</strong> open Settings → Account → Delete account. This removes your leaderboard entry and your play statistics, signs you out, deletes your Firebase sign-in account where possible, and erases your profile, scores and progress stored on the device.</p>
 <p><strong>By email:</strong> if you cannot use the app, email us at meetharia57@gmail.com from the address linked to your Google account, with the subject “Delete my Quantum Grid data”. We will delete your leaderboard entry and sign-in account within 30 days.</p>
 <p>Uninstalling the app removes the data stored on your device. It does not by itself remove online data, so please use one of the options above first.</p>
 
