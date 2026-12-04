@@ -43,6 +43,12 @@
   .confirm .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; max-width:380px; }
   .confirm .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
   [hidden] { display:none !important; }
+  .bars { display:grid; gap:6px; }
+  .bar { display:grid; grid-template-columns:90px 1fr 56px; gap:10px; align-items:center; font-size:13px; }
+  .bar .track { background:var(--line); border-radius:6px; height:14px; overflow:hidden; }
+  .bar .fill { background:var(--acc); height:100%; border-radius:6px; }
+  .bar .n { text-align:right; font-variant-numeric:tabular-nums; color:var(--mut); }
+  .note { color:var(--mut); font-size:12px; margin:6px 0 0; }
 </style>
 </head>
 <body>
@@ -76,7 +82,27 @@
       <div class="card stat"><div class="v" id="sToday">-</div><div class="l">Active today</div></div>
     </div>
 
-    <h2>Players and scores</h2>
+    <h2>Play numbers <small style="color:var(--mut);font-weight:400">every install, signed in or not</small></h2>
+    <div class="grid">
+      <div class="card stat"><div class="v" id="iTotal">-</div><div class="l">Installs (ever played)</div></div>
+      <div class="card stat"><div class="v" id="iToday">-</div><div class="l">Played today</div></div>
+      <div class="card stat"><div class="v" id="iWeek">-</div><div class="l">Played last 7 days</div></div>
+      <div class="card stat"><div class="v" id="iNew">-</div><div class="l">New today</div></div>
+      <div class="card stat"><div class="v" id="iGames">-</div><div class="l">Games played</div></div>
+      <div class="card stat"><div class="v" id="iAds">-</div><div class="l">Ads watched</div></div>
+      <div class="card stat"><div class="v" id="iBack">-</div><div class="l">Came back on another day</div></div>
+    </div>
+    <div class="card">
+      <b>Where players stop in Quantum Quest</b>
+      <p class="note">Players who haven't played for 3+ days, by the level they were stuck on. A tall bar means that level range may be too hard.</p>
+      <div class="bars" id="stops" style="margin-top:10px"><div class="msg">Loading...</div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <b>New players per day (last 14 days)</b>
+      <div class="bars" id="newDays" style="margin-top:10px"><div class="msg">Loading...</div></div>
+    </div>
+
+    <h2>Players and scores <small style="color:var(--mut);font-weight:400">signed-in players</small></h2>
     <div class="toolbar">
       <input type="search" id="q" placeholder="Search by name or user ID">
       <button id="csv">Download CSV</button>
@@ -84,9 +110,9 @@
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th data-k="rank">#</th><th data-k="name">Name</th><th data-k="score">Score</th><th data-k="updated">Last played</th><th></th>
+          <th data-k="rank">#</th><th data-k="name">Name</th><th data-k="score">Classic best</th><th data-k="quest">Quest level</th><th data-k="stars">Stars</th><th data-k="updated">Last played</th><th></th>
         </tr></thead>
-        <tbody id="rows"><tr><td colspan="5" class="msg">Loading...</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="7" class="msg">Loading...</td></tr></tbody>
       </table>
     </div>
 
@@ -149,18 +175,62 @@ else {
   });
 
   async function load() {
-    $("rows").innerHTML = '<tr><td colspan="5" class="msg">Loading...</td></tr>';
+    $("rows").innerHTML = '<tr><td colspan="7" class="msg">Loading...</td></tr>';
     try {
       const snap = await getDocs(query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(1000)));
       all = snap.docs.map((d, i) => {
         const x = d.data();
-        return { uid: d.id, name: x.name || "Player", score: Number(x.score) || 0, updated: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0 };
+        return { uid: d.id, name: x.name || "Player", score: Number(x.score) || 0,
+          quest: Math.max(0, (Number(x.questLevel) || 1) - 1), stars: Number(x.questStars) || 0,
+          updated: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0 };
       });
       all.forEach((p, i) => p.rank = i + 1);
       stats(); render();
+      loadInstalls();
     } catch (e) {
-      $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) + '</td></tr>';
+      $("rows").innerHTML = '<tr><td colspan="7" class="msg err">Could not load: ' + esc(e.code || e.message) + '</td></tr>';
     }
+  }
+
+  // Anonymous per-install numbers (installs collection; only the admin can read it).
+  async function loadInstalls() {
+    try {
+      const snap = await getDocs(collection(db, "installs"));
+      const list = snap.docs.map(d => d.data());
+      const iso = t => new Date(t).toISOString().slice(0, 10);
+      const today = iso(Date.now()), day = 86400000, weekAgo = iso(Date.now() - 6 * day), threeAgo = iso(Date.now() - 3 * day);
+      const sum = k => list.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+      $("iTotal").textContent = list.length.toLocaleString();
+      $("iToday").textContent = list.filter(x => x.lastDay === today).length.toLocaleString();
+      $("iWeek").textContent = list.filter(x => x.lastDay >= weekAgo).length.toLocaleString();
+      $("iNew").textContent = list.filter(x => x.firstDay === today).length.toLocaleString();
+      $("iGames").textContent = sum("games").toLocaleString();
+      $("iAds").textContent = sum("ads").toLocaleString();
+      const back = list.filter(x => (Number(x.days) || 0) > 1).length;
+      $("iBack").textContent = list.length ? Math.round(100 * back / list.length) + "%" : "-";
+
+      // Where players stop: quiet for 3+ days, grouped by the level they were on (bands of 5).
+      const gone = list.filter(x => x.lastDay < threeAgo);
+      const bands = {};
+      gone.forEach(x => { const lv = Math.min(100, Number(x.questLevel) || 1); const b = Math.floor((lv - 1) / 5); bands[b] = (bands[b] || 0) + 1; });
+      const keys = Object.keys(bands).map(Number).sort((a, b) => a - b);
+      const max = Math.max(1, ...Object.values(bands));
+      $("stops").innerHTML = keys.length ? keys.map(b =>
+        bar("Level " + (b * 5 + 1) + "–" + (b * 5 + 5), bands[b], max)).join("") : '<div class="msg">No one has stopped yet.</div>';
+
+      // New installs per day, last 14 days.
+      const days = [];
+      for (let i = 13; i >= 0; i--) days.push(iso(Date.now() - i * day));
+      const counts = days.map(d => list.filter(x => x.firstDay === d).length);
+      const m2 = Math.max(1, ...counts);
+      $("newDays").innerHTML = days.map((d, i) => bar(d.slice(5), counts[i], m2)).join("");
+    } catch (e) {
+      $("stops").innerHTML = '<div class="msg err">Could not load play numbers: ' + esc(e.code || e.message) + '. Publish the new Firestore rules.</div>';
+      $("newDays").innerHTML = "";
+    }
+  }
+  function bar(label, n, max) {
+    return '<div class="bar"><div>' + esc(label) + '</div><div class="track"><div class="fill" style="width:' + (100 * n / max) + '%"></div></div><div class="n">' + n + '</div></div>';
   }
 
   function stats() {
@@ -181,9 +251,10 @@ else {
     });
     $("rows").innerHTML = list.length ? list.map(p =>
       `<tr><td class="num">${p.rank}</td><td>${esc(p.name)}<div class="uid">${esc(p.uid)}</div></td>` +
-      `<td class="num">${p.score.toLocaleString()}</td><td>${p.updated ? new Date(p.updated).toLocaleString() : "-"}</td>` +
+      `<td class="num">${p.score.toLocaleString()}</td><td class="num">${p.quest}</td><td class="num">★ ${p.stars}</td>` +
+      `<td>${p.updated ? new Date(p.updated).toLocaleString() : "-"}</td>` +
       `<td><button class="danger" data-del="${esc(p.uid)}">Delete</button></td></tr>`
-    ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
+    ).join("") : '<tr><td colspan="7" class="msg">No players found.</td></tr>';
   }
 
   $("q").oninput = render;
@@ -207,11 +278,11 @@ else {
     try { await deleteDoc(doc(db, "leaderboard", uid)); await load(); }
     catch (e) { alert_("Delete failed: " + (e.code || e.message)); }
   };
-  function alert_(t) { $("rows").insertAdjacentHTML("afterbegin", '<tr><td colspan="5" class="msg err">' + esc(t) + '</td></tr>'); }
+  function alert_(t) { $("rows").insertAdjacentHTML("afterbegin", '<tr><td colspan="7" class="msg err">' + esc(t) + '</td></tr>'); }
 
   $("csv").onclick = () => {
-    const lines = ["rank,name,score,last_played,user_id"].concat(all.map(p =>
-      [p.rank, '"' + p.name.replace(/"/g, '""') + '"', p.score, p.updated ? new Date(p.updated).toISOString() : "", p.uid].join(",")));
+    const lines = ["rank,name,classic_best,quest_levels_cleared,quest_stars,last_played,user_id"].concat(all.map(p =>
+      [p.rank, '"' + p.name.replace(/"/g, '""') + '"', p.score, p.quest, p.stars, p.updated ? new Date(p.updated).toISOString() : "", p.uid].join(",")));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
     a.download = "quantum-grid-players.csv"; a.click();
