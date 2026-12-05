@@ -33,7 +33,7 @@
   table { width:100%; border-collapse:collapse; min-width:640px; font-size:14px; }
   th.r, td.r { text-align:right; }
   tbody tr:hover td { background:rgba(255,255,255,.03); }
-  td:first-child { font-weight:600; }
+  td:nth-child(2) { font-weight:600; }
   td.nm .rank { color:var(--mut); font-weight:400; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
   td.dev, td.seen, td.r { white-space:nowrap; }
   th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -63,7 +63,7 @@
     /* The player list stays a real grid on phones: swipe sideways, the name column stays put. */
     table { min-width:600px; }
     th, td { padding:9px 10px; }
-    th:first-child, td:first-child { position:sticky; left:0; background:var(--card); z-index:1; box-shadow:1px 0 0 var(--line); max-width:170px; }
+    th:nth-child(2), td:nth-child(2) { position:sticky; left:0; background:var(--card); z-index:1; box-shadow:1px 0 0 var(--line); max-width:170px; }
     .links { grid-template-columns:1fr; }
     header > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   }
@@ -137,6 +137,7 @@
         <div class="tablewrap">
           <table>
             <thead><tr>
+              <th class="r">#</th>
               <th data-k="name">Player</th>
               <th data-k="email">Google account</th>
               <th data-k="country">Country</th>
@@ -146,7 +147,7 @@
               <th data-k="seen">Last seen</th>
               <th></th>
             </tr></thead>
-            <tbody id="rows"><tr><td colspan="8" class="msg">Loading...</td></tr></tbody>
+            <tbody id="rows"><tr><td colspan="9" class="msg">Loading...</td></tr></tbody>
           </table>
         </div>
         <p class="sub" id="count"></p>
@@ -387,8 +388,8 @@ function render() {
   if ($("vclear")) $("vclear").onclick = () => setView("all");
   document.querySelectorAll(".tile").forEach(t => t.classList.toggle("sel", view !== "all" && t.dataset.view === view));
   const list = visible();
-  $("rows").innerHTML = list.length ? list.map(p =>
-    `<tr><td><button class="pname" data-det="${esc(p.id)}" title="Show all details">${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}${p.fake.length ? ' <span title="Numbers to check">⚠️</span>' : ""}</button>` +
+  $("rows").innerHTML = list.length ? list.map((p, i) =>
+    `<tr><td class="r sub">${i + 1}</td><td><button class="pname" data-det="${esc(p.id)}" title="Show all details">${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}${p.fake.length ? ' <span title="Numbers to check">⚠️</span>' : ""}</button>` +
       (p.noRecord ? '<div class="sub">Older app – phone shows after update</div>' : "") + `</td>` +
     `<td class="sub">${esc(p.email || "—")}</td>` +
     `<td class="seen">${esc(countryLabel(p.country))}</td>` +
@@ -397,7 +398,7 @@ function render() {
     `<td class="r"><span class="pill">Lv ${p.quest}</span>${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
     `<td class="seen">${lastSeen(p)}</td>` +
     `<td><button class="small warn" data-del="${esc(p.id)}" title="Delete this player">Delete</button></td></tr>`
-  ).join("") : '<tr><td colspan="8" class="msg">No matching players.</td></tr>';
+  ).join("") : '<tr><td colspan="9" class="msg">No matching players.</td></tr>';
   $("count").textContent = `Showing ${list.length} of ${players.length} players. "Online now" means the game is open on screen (it checks in every minute and reports the moment the player leaves). Updates live.`;
   document.querySelectorAll("th[data-k]").forEach(th => { th.classList.toggle("sorted", th.dataset.k === sortKey); th.classList.toggle("asc", th.dataset.k === sortKey && sortDir === 1); });
 }
