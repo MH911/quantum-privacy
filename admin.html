@@ -227,7 +227,9 @@ onAuthStateChanged(auth, user => {
 });
 
 // Time in ms from a "yyyy-mm-dd" day (end of that day, local), for older records without lastSeen.
-const dayEnd = d => d ? new Date(d + "T23:59:59").getTime() : 0;
+// Older app versions only know the day: never let that look newer than a real check-in.
+const dayEnd = d => d ? Math.min(new Date(d + "T23:59:59").getTime(), Date.now()) : 0;
+const sortSeen = p => p.exact ? p.seen : (p.seen ? new Date(new Date(p.seen).toDateString()).getTime() : 0);
 
 // Live lists: Firestore sends only what changed (for example a check-in), so the page updates instantly.
 function listen() {
@@ -374,7 +376,7 @@ function visible() {
   const term = $("q").value.trim().toLowerCase();
   return players.filter(p => VIEWS[view].keep(p) && (!term || (p.name + " " + p.device + " " + p.email).toLowerCase().includes(term)))
     .sort((a, b) => {
-      const x = a[sortKey], y = b[sortKey];
+      const x = sortKey === "seen" ? sortSeen(a) : a[sortKey], y = sortKey === "seen" ? sortSeen(b) : b[sortKey];
       return (typeof x === "string" ? x.localeCompare(y) : (x ?? -1) - (y ?? -1)) * sortDir;
     }).sort((a, b) => isOn(b) - isOn(a)); // online players always at the top
 }
