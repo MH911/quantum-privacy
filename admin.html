@@ -70,6 +70,7 @@
   .tile { cursor:pointer; transition:transform .08s; } .tile:hover { transform:translateY(-2px); border-color:var(--acc); }
   .tile.sel { outline:2px solid var(--acc); outline-offset:2px; }
   h3 { margin:0 0 12px; font-size:15px; }
+  .grid2.solo { grid-template-columns:minmax(0,1fr); }
   .grid2 { display:grid; grid-template-columns:270px minmax(0,1fr); gap:14px; align-items:start; }
   @media (max-width:1100px) { .grid2 { grid-template-columns:minmax(0,1fr); } }
   ol.top { list-style:none; margin:0; padding:0; }
@@ -121,11 +122,7 @@
     </div>
 
     <h2>Players <span class="sub">· tap a number above to filter</span></h2>
-    <div class="grid2">
-      <div class="card">
-        <h3>🏆 Top 10 · Classic</h3>
-        <ol class="top" id="top"></ol>
-      </div>
+    <div class="grid2 solo">
       <div class="card">
         <h3>👥 All players</h3>
         <div id="vchip"></div>
@@ -382,10 +379,6 @@ function visible() {
 }
 
 function render() {
-  const t10 = players.filter(p => !p.fake.length && p.classic > 0).sort((a, b) => b.classic - a.classic).slice(0, 10);
-  $("top").innerHTML = t10.length ? t10.map((p, i) =>
-    `<li><span class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="nm">${isOn(p) ? '<span class="dot"></span>' : ""}${esc(p.name)}</span><span class="num">${p.classic.toLocaleString()}</span></li>`
-  ).join("") : "<li class='sub'>No scores yet.</li>";
   $("vchip").innerHTML = view !== "all" ? `<span class="chip">Showing: ${VIEWS[view].label} <button id="vclear" aria-label="Show all players">✕</button></span>` : "";
   if ($("vclear")) $("vclear").onclick = () => setView("all");
   document.querySelectorAll(".tile").forEach(t => t.classList.toggle("sel", view !== "all" && t.dataset.view === view));
