@@ -3,346 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Quantum Grid Admin</title>
+<title>Quantum Grid – Privacy Policy</title>
 <style>
-  :root { --bg:#0f0f1a; --card:#1a1a2e; --line:#2a2a44; --fg:#f2f2f8; --mut:#9a9ab8; --acc:#ffc94d; --ok:#66d98a; --bad:#ff5c7a; --warn:#ffa35c; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  .wrap { max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
-  h1 { font-size:22px; margin:0; }
-  h1 small { color:var(--mut); font-weight:400; font-size:13px; margin-left:8px; }
-  h2 { font-size:16px; margin:26px 0 10px; }
-  button { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font:inherit; cursor:pointer; }
-  button:hover { border-color:var(--acc); }
-  button.primary { background:var(--acc); color:#1b1b00; border-color:var(--acc); font-weight:600; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
-  .stat .v { font-size:28px; font-weight:700; color:var(--acc); font-variant-numeric:tabular-nums; }
-  .stat .l { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
-  .stat.online .v { color:var(--ok); }
-  .stat .who { color:var(--mut); font-size:12px; margin-top:4px; overflow-wrap:anywhere; }
-  .stat.fake .v { color:var(--bad); }
-  .stat.fake.clean .v { color:var(--ok); }
-  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--ok); margin-right:6px; box-shadow:0 0 0 3px rgba(102,217,138,.2); }
-  .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-  input[type=search] { flex:1; min-width:180px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; font:inherit; }
-  label.chk { display:flex; align-items:center; gap:6px; color:var(--mut); }
-  .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:14px; }
-  table { width:100%; border-collapse:collapse; min-width:640px; font-size:14px; }
-  th.r, td.r { text-align:right; }
-  tbody tr:hover td { background:rgba(255,255,255,.03); }
-  td:first-child { font-weight:600; }
-  td.nm .rank { color:var(--mut); font-weight:400; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
-  td.dev, td.seen { white-space:nowrap; }
-  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; user-select:none; white-space:nowrap; }
-  tr:last-child td { border-bottom:0; }
-  td.num { font-variant-numeric:tabular-nums; }
-  .on { color:var(--ok); font-weight:600; }
-  .flag { display:inline-block; margin-top:4px; background:rgba(255,92,122,.15); color:var(--bad); border-radius:6px; padding:1px 7px; font-size:12px; }
-  .sub { color:var(--mut); font-size:12px; }
-  .msg { color:var(--mut); padding:20px; text-align:center; }
-  .err { color:var(--bad); }
-  .links { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
-  .links a { color:var(--fg); text-decoration:none; }
-  .links a:hover { border-color:var(--acc); }
-  .links .t { font-weight:600; } .links .d { color:var(--mut); font-size:12px; margin-top:4px; }
-  #login { text-align:center; margin-top:15vh; }
-  #login p { color:var(--mut); }
-  [hidden] { display:none !important; }
-  .flag { white-space:normal; }
-  html, body { overflow-x:hidden; }
-  @media (max-width: 700px) {
-    .wrap { padding:16px 12px 40px; }
-    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
-    .stat .v { font-size:24px; }
-    /* The player list stays a real grid on phones: swipe sideways, the name column stays put. */
-    table { min-width:600px; }
-    th, td { padding:9px 10px; }
-    th:first-child, td:first-child { position:sticky; left:0; background:var(--card); z-index:1; box-shadow:1px 0 0 var(--line); max-width:170px; }
-    .links { grid-template-columns:1fr; }
-    header > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-  }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;padding:24px 16px 64px;line-height:1.6;color:#1b1b2f;background:#fff}
+  h1{margin-bottom:4px} h2{margin-top:32px;border-bottom:1px solid #ddd;padding-bottom:4px}
+  .meta{color:#555} code{background:#f2f2f7;padding:1px 5px;border-radius:4px}
+  @media (prefers-color-scheme:dark){body{background:#14141f;color:#e9e8f3}h2{border-color:#333}.meta{color:#aaa}code{background:#24243a}a{color:#f6c35a}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<h1>Quantum Grid – Privacy Policy</h1>
+<p class="meta">Published by Quantum Play Studio (“we”, “us”). Effective date: 4 December 2026. Contact: meetharia57@gmail.com</p>
 
-  <div id="login" hidden>
-    <h1>Quantum Grid Admin</h1>
-    <p>Private. Sign in with the admin Google account.</p>
-    <button class="primary" id="signin">Sign in with Google</button>
-    <p id="loginerr" class="err"></p>
-  </div>
+<p>Quantum Grid is a block puzzle game for Android. This policy explains what information the app uses, why, and how you can delete it.</p>
 
-  <div id="app" hidden>
-    <header>
-      <h1>Quantum Grid <small id="who"></small></h1>
-      <div>
-        <span class="sub" id="updated"></span>
-        <button id="refresh">Refresh</button>
-        <button id="signout">Sign out</button>
-      </div>
-    </header>
+<h2>Information we collect</h2>
+<p><strong>If you play as a guest</strong>, your scores, settings, username, avatar and any photo you choose stay on your device. We do not receive them.</p>
+<p><strong>If you sign in with Google</strong>, we receive from your Google account, through Google Sign-In and Firebase Authentication:</p>
+<ul>
+  <li>your name, email address and profile picture, and a unique account ID.</li>
+</ul>
+<p>We use your name and profile picture to fill in your in-game profile on your device. If you join the global leaderboard, we store in Google Firebase Cloud Firestore:</p>
+<ul>
+  <li>your account ID, your display name (your Google name or the username you chose), your best Classic score, your Quantum Quest level and stars, and the time it was updated.</li>
+</ul>
+<p><strong>Play statistics (all players):</strong> to see how the game is played, which levels are too hard, and to spot cheating, the app saves in Cloud Firestore a record linked to a random ID created on your device (not your email or advertising ID). It holds: the in-game name you chose, your phone's maker and model (for example "Samsung SM-A546E"), when the game was last open (updated every minute while it is on screen), the first and last day you played, how many days you played, how many games you played, the highest Quantum Quest level you reached, your best Classic score, how many ads you watched and, if you signed in, your leaderboard account ID and your Google account email, and the country set on your phone. Only the developer can read these records.</p>
+<p>Your display name, best Classic score, and Quantum Quest level and stars are visible to other players on the global leaderboard. Your email address and profile picture are not shown to other players.</p>
 
-    <div class="grid">
-      <div class="card stat"><div class="v" id="sTotal">-</div><div class="l">Total players</div></div>
-      <div class="card stat"><div class="v" id="sTop">-</div><div class="l">Top score</div></div>
-      <div class="card stat online"><div class="v"><span class="dot"></span><span id="sOnline">-</span></div><div class="l">Online now</div><div class="who" id="sOnlineWho"></div></div>
-      <div class="card stat"><div class="v" id="s24">-</div><div class="l">Active in 24 hours</div></div>
-      <div class="card stat"><div class="v" id="s7">-</div><div class="l">Active in 7 days</div></div>
-      <div class="card stat"><div class="v" id="s30">-</div><div class="l">Active in 30 days</div></div>
-      <div class="card stat"><div class="v" id="sBack">-</div><div class="l">Came back another day</div></div>
-      <div class="card stat fake" id="fakeCard"><div class="v" id="sFake">-</div><div class="l">Possible fake players</div></div>
-    </div>
+<h2>Advertising</h2>
+<p>The app shows ads provided by Google AdMob. AdMob may collect and use your device’s advertising ID, IP address, device and app information, and ad interactions to deliver and measure ads, and to show personalised ads where permitted. You can reset or opt out of personalised ads in your device’s Android settings (Settings → Privacy → Ads). See <a href="https://policies.google.com/technologies/ads">Google’s advertising policy</a>.</p>
 
-    <h2>Players</h2>
-    <div class="toolbar">
-      <input type="search" id="q" placeholder="Search by name or phone">
-      <label class="chk"><input type="checkbox" id="onlyFake"> Only possible fakes</label>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr>
-          <th data-k="name">Name</th>
-          <th class="r" data-k="classic">Classic best</th>
-          <th class="r" data-k="quest">Quest level</th>
-          <th data-k="device">Phone</th>
-          <th data-k="seen">Last seen</th>
-        </tr></thead>
-        <tbody id="rows"><tr><td colspan="5" class="msg">Loading...</td></tr></tbody>
-      </table>
-    </div>
-    <p class="sub">"Online now" means the game is open on screen: it checks in every minute and reports the moment the player leaves. This page updates live. Hold or hover a time to see the exact date. Players on an app version older than this update show their last day played instead of an exact time.</p>
+<h2>How we use information</h2>
+<ul>
+  <li>To sign you in and to show your profile in the game.</li>
+  <li>To run the global leaderboard.</li>
+  <li>To show ads that help keep the game free.</li>
+</ul>
+<p>We do not sell your personal information. We do not use Firebase Analytics.</p>
 
-    <h2>Other dashboards</h2>
-    <div class="links">
-      <a class="card" href="https://play.google.com/console/" target="_blank" rel="noopener"><div class="t">Play Console</div><div class="d">Installs, ratings, reviews, crashes and ANRs, releases.</div></a>
-      <a class="card" href="https://admob.google.com/" target="_blank" rel="noopener"><div class="t">AdMob</div><div class="d">Ad earnings, impressions, fill rate, eCPM.</div></a>
-      <a class="card" id="lnkFirebase" href="https://console.firebase.google.com/" target="_blank" rel="noopener"><div class="t">Firebase console</div><div class="d">Sign-ins, database usage, rules.</div></a>
-    </div>
-  </div>
-</div>
+<h2>Service providers</h2>
+<p>We use Google services (Firebase Authentication, Cloud Firestore, Google Sign-In, AdMob). Google processes data on our behalf under its own terms and privacy policy: <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Data is sent over encrypted connections.</p>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+<h2 id="delete">Deleting your data and account</h2>
+<p><strong>In the app:</strong> open Settings → Account → Delete account. This removes your leaderboard entry and your play statistics, signs you out, deletes your Firebase sign-in account where possible, and erases your profile, scores and progress stored on the device.</p>
+<p><strong>By email:</strong> if you cannot use the app, email us at meetharia57@gmail.com from the address linked to your Google account, with the subject “Delete my Quantum Grid data”. We will delete your leaderboard entry and sign-in account within 30 days.</p>
+<p>Uninstalling the app removes the data stored on your device. It does not by itself remove online data, so please use one of the options above first.</p>
 
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
-  authDomain: "central-cinema-516509-v4.firebaseapp.com",
-  projectId: "central-cinema-516509-v4",
-  appId: "1:441043379532:web:c61d8e861d092c20d91be9"
-};
-const ADMIN_EMAIL = "meetharia57@gmail.com";
+<h2>Data retention</h2>
+<p>Online data is kept until you delete it or we remove inactive entries. Data on your device is kept until you delete the account or uninstall the app.</p>
 
-const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-// Online = the game is open on screen: it checks in every minute, and says "away" the moment the player leaves it.
-const ONLINE_WINDOW = 150000;
-const isOn = p => p.exact && !p.away && Date.now() - p.seen < ONLINE_WINDOW;
+<h2>Children</h2>
+<p>Quantum Grid is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has signed in, contact us and we will delete the data.</p>
 
-const $ = id => document.getElementById(id);
-const show = (id, on) => { $(id).hidden = !on; };
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+<h2>Changes</h2>
+<p>We may update this policy. The effective date above shows the latest version.</p>
 
-const app = initializeApp(FIREBASE_CONFIG);
-const auth = getAuth(app);
-const db = getFirestore(app);
-$("lnkFirebase").href = "https://console.firebase.google.com/project/" + FIREBASE_CONFIG.projectId;
-
-let players = [], sortKey = "seen", sortDir = -1, timer = null, unsubs = [];
-let instDocs = [], lbDocs = [];
-
-$("signin").onclick = async () => {
-  $("loginerr").textContent = "";
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
-  catch (e) { $("loginerr").textContent = "Sign-in failed: " + (e.code || e.message); }
-};
-$("signout").onclick = () => signOut(auth);
-$("refresh").onclick = listen;
-
-onAuthStateChanged(auth, user => {
-  const ok = user && user.emailVerified && user.email === ADMIN_EMAIL;
-  if (user && !ok) { signOut(auth); $("loginerr").textContent = "That account is not an admin."; }
-  show("login", !ok); show("app", ok);
-  clearInterval(timer);
-  unsubs.forEach(u => u()); unsubs = [];
-  if (ok) {
-    $("who").textContent = user.email;
-    listen();
-    // Players whose phone goes off or loses internet send nothing more: recheck "Online now" and "Last seen" every 20 s.
-    timer = setInterval(() => { if (!document.hidden && players.length) { stats(); render(); } }, 20000);
-  }
-});
-
-// Time in ms from a "yyyy-mm-dd" day (end of that day, local), for older records without lastSeen.
-const dayEnd = d => d ? new Date(d + "T23:59:59").getTime() : 0;
-
-// Live lists: Firestore sends only what changed (for example a check-in), so the page updates instantly.
-function listen() {
-  unsubs.forEach(u => u());
-  const fail = e => {
-    $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) +
-      '. Check that the new Firestore rules are published.</td></tr>';
-  };
-  unsubs = [
-    onSnapshot(collection(db, "installs"), s => { instDocs = s.docs; build(); }, fail),
-    onSnapshot(collection(db, "leaderboard"), s => { lbDocs = s.docs; build(); }, fail)
-  ];
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden && players.length) { stats(); render(); } });
-
-function build() {
-  try {
-    const instSnap = { docs: instDocs }, lbSnap = { docs: lbDocs };
-    const lb = {};
-    lbSnap.docs.forEach(d => { lb[d.id] = d.data(); });
-
-    // One row per install (every player, signed in or not).
-    const linked = new Set();
-    players = instSnap.docs.map(d => {
-      const x = d.data();
-      const entry = x.uid ? lb[x.uid] : null;
-      if (x.uid) linked.add(x.uid);
-      const exact = x.lastSeen && x.lastSeen.toMillis ? x.lastSeen.toMillis() : 0;
-      return {
-        id: d.id,
-        name: x.name || (entry && entry.name) || "Player",
-        classic: Math.max(Number(x.classicBest) || 0, entry ? Number(entry.score) || 0 : 0),
-        deviceBest: Number(x.classicBest) || 0,
-        lbScore: entry ? Number(entry.score) || 0 : null,
-        quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
-        questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1),
-        stars: entry ? Number(entry.questStars) || 0 : null,
-        device: x.device || "",
-        seen: exact || dayEnd(x.lastDay),
-        exact: !!exact,
-        away: x.away === true,
-        firstDay: x.firstDay || "",
-        days: Number(x.days) || 0,
-        games: Number(x.games) || 0,
-        signedIn: !!x.uid
-      };
-    });
-    // Leaderboard players with no phone record yet (signed in on an older app version).
-    lbSnap.docs.forEach(d => {
-      if (linked.has(d.id)) return;
-      const x = d.data();
-      players.push({
-        id: d.id, name: x.name || "Player", classic: Number(x.score) || 0, deviceBest: null,
-        lbScore: Number(x.score) || 0, quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
-        questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1), stars: Number(x.questStars) || 0,
-        device: "", seen: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0, exact: false,
-        firstDay: "", days: 0, games: null, signedIn: true, noRecord: true
-      });
-    });
-
-    checkFakes();
-    stats();
-    render();
-    $("updated").textContent = "🟢 Live · " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" }) + "  ";
-  } catch (e) {
-    $("rows").innerHTML = '<tr><td colspan="5" class="msg err">Could not load: ' + esc(e.code || e.message) +
-      '. Check that the new Firestore rules are published.</td></tr>';
-  }
-}
-
-// Server-side style checks for players whose numbers can't come from real play.
-function checkFakes() {
-  const sameDay = {};
-  players.forEach(p => {
-    if (p.device && p.firstDay) {
-      const k = p.name.toLowerCase() + "|" + p.device + "|" + p.firstDay;
-      sameDay[k] = (sameDay[k] || 0) + 1;
-    }
-  });
-  players.forEach(p => {
-    const why = [];
-    if (p.classic > 1000000) why.push("Classic score over 1,000,000");
-    if (p.games !== null && p.games === 0 && (p.deviceBest > 0 || p.questCleared > 0)) why.push("Scores with no games played");
-    if (p.games !== null && p.games > 0 && p.questCleared > p.games) why.push("More levels cleared than games played");
-    if (p.stars !== null && p.stars > p.questCleared * 3) why.push("More stars than possible");
-    if (p.lbScore !== null && p.deviceBest !== null && p.lbScore > p.deviceBest * 1.5 + 1000) why.push("Leaderboard score not seen on the phone");
-    if (p.device && p.firstDay) {
-      const k = p.name.toLowerCase() + "|" + p.device + "|" + p.firstDay;
-      if (sameDay[k] >= 3) why.push("Same name and phone installed " + sameDay[k] + " times in one day");
-    }
-    p.fake = why;
-  });
-}
-
-function stats() {
-  const now = Date.now();
-  const real = players.filter(p => !p.noRecord);
-  const within = ms => real.filter(p => now - p.seen <= ms).length;
-  $("sTotal").textContent = real.length.toLocaleString();
-  const top = players.filter(p => !p.fake.length).reduce((a, p) => Math.max(a, p.classic), 0);
-  $("sTop").textContent = top ? top.toLocaleString() : "-";
-  const on = real.filter(isOn);
-  $("sOnline").textContent = on.length;
-  $("sOnlineWho").textContent = on.length ? on.map(p => p.name).join(", ") : "nobody right now";
-  $("s24").textContent = within(DAY).toLocaleString();
-  $("s7").textContent = within(7 * DAY).toLocaleString();
-  $("s30").textContent = within(30 * DAY).toLocaleString();
-  const back = real.filter(p => p.days > 1).length;
-  $("sBack").textContent = real.length ? Math.round(100 * back / real.length) + "%" : "-";
-  const fakes = players.filter(p => p.fake.length).length;
-  $("sFake").textContent = fakes;
-  $("fakeCard").classList.toggle("clean", fakes === 0);
-}
-
-const fullDate = t => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
-function lastSeen(p) {
-  if (!p.seen) return '<span class="sub">—</span>';
-  if (isOn(p)) return '<span class="on"><span class="dot"></span>Online now</span>';
-  const ms = Date.now() - p.seen;
-  if (!p.exact) {
-    // Older app versions only send the day.
-    const d = Math.floor(ms / DAY);
-    return `<span title="${esc(new Date(p.seen).toLocaleDateString("en-IN"))}">${d <= 0 ? "Today" : d === 1 ? "Yesterday" : ago(p.seen)}</span>`;
-  }
-  return `<span title="${esc(fullDate(p.seen))}">${ago(p.seen)}</span>`;
-}
-// "5 min ago", "3 h ago", "12 days ago", then the date.
-function ago(t) {
-  const m = (Date.now() - t) / 60000;
-  if (m < 60) return Math.max(1, Math.round(m)) + " min ago";
-  if (m < 1440) return Math.round(m / 60) + " h ago";
-  if (m < 43200) return Math.round(m / 1440) + " days ago";
-  return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
-
-function render() {
-  const term = $("q").value.trim().toLowerCase();
-  const onlyFake = $("onlyFake").checked;
-  let list = players.filter(p =>
-    (!term || p.name.toLowerCase().includes(term) || p.device.toLowerCase().includes(term)) &&
-    (!onlyFake || p.fake.length));
-  list.sort((a, b) => {
-    const x = a[sortKey], y = b[sortKey];
-    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
-  }).sort((a, b) => isOn(b) - isOn(a)); // online players always at the top
-  $("rows").innerHTML = list.length ? list.map((p, i) =>
-    `<tr><td class="nm" data-l="Name"><span class="rank">${i + 1}</span>${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}` +
-      (p.noRecord ? '<div class="sub">Older app – phone shows after update</div>' : "") +
-      p.fake.map(w => `<div class="flag">⚠ ${esc(w)}</div>`).join("") + `</td>` +
-    `<td class="num r" data-l="Classic best">${p.classic.toLocaleString()}</td>` +
-    `<td class="num r" data-l="Quest level">${p.quest}${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
-    `<td class="dev" data-l="Phone">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
-    `<td class="seen" data-l="Last seen">${lastSeen(p)}</td></tr>`
-  ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
-}
-
-$("q").oninput = render;
-$("onlyFake").onchange = render;
-document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
-  const k = th.dataset.k;
-  if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "name" || k === "device") ? 1 : -1; }
-  render();
-});
-</script>
+<h2>Contact</h2>
+<p>Quantum Play Studio – meetharia57@gmail.com</p>
 </body>
 </html>

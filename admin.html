@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Quantum Grid Admin</title>
 <style>
@@ -35,7 +35,7 @@
   tbody tr:hover td { background:rgba(255,255,255,.03); }
   td:first-child { font-weight:600; }
   td.nm .rank { color:var(--mut); font-weight:400; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
-  td.dev, td.seen { white-space:nowrap; }
+  td.dev, td.seen, td.r { white-space:nowrap; }
   th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:1px; cursor:pointer; user-select:none; white-space:nowrap; }
   tr:last-child td { border-bottom:0; }
@@ -53,7 +53,9 @@
   #login p { color:var(--mut); }
   [hidden] { display:none !important; }
   .flag { white-space:normal; }
-  html, body { overflow-x:hidden; }
+  html, body { overflow-x:hidden; max-width:100%; }
+  .wrap { width:100%; box-sizing:border-box; overflow-x:clip; }
+  .tablewrap { max-width:100%; }
   @media (max-width: 700px) {
     .wrap { padding:16px 12px 40px; }
     .grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
@@ -65,6 +67,27 @@
     .links { grid-template-columns:1fr; }
     header > div { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   }
+  .tile { cursor:pointer; transition:transform .08s; } .tile:hover { transform:translateY(-2px); border-color:var(--acc); }
+  .tile.sel { outline:2px solid var(--acc); outline-offset:2px; }
+  h3 { margin:0 0 12px; font-size:15px; }
+  .grid2 { display:grid; grid-template-columns:270px minmax(0,1fr); gap:14px; align-items:start; }
+  @media (max-width:1100px) { .grid2 { grid-template-columns:minmax(0,1fr); } }
+  ol.top { list-style:none; margin:0; padding:0; }
+  ol.top li { display:flex; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+  ol.top li:last-child { border-bottom:0; }
+  ol.top .rk { width:22px; text-align:center; color:var(--mut); }
+  ol.top .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  ol.top .num { color:var(--acc); font-weight:600; }
+  .pill { white-space:nowrap; display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:700; background:rgba(255,201,77,.18); color:var(--acc); }
+  button.pname { all:unset; white-space:nowrap; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; gap:4px; }
+  button.pname:hover { text-decoration:underline; }
+  button.small { padding:3px 10px; font-size:12px; } button.warn { color:var(--bad); }
+  .chip { display:inline-block; background:rgba(255,201,77,.15); color:var(--acc); border-radius:99px; padding:3px 6px 3px 12px; margin-bottom:10px; }
+  .chip button { all:unset; cursor:pointer; padding:0 6px; }
+  dialog#det { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:16px; max-width:480px; width:calc(100% - 32px); }
+  dialog#det::backdrop { background:rgba(0,0,0,.6); }
+  dialog#det h3 { font-size:18px; } dialog#det dl { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0; }
+  dialog#det dt { color:var(--mut); } dialog#det dd { margin:0; overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -82,40 +105,53 @@
       <h1>Quantum Grid <small id="who"></small></h1>
       <div>
         <span class="sub" id="updated"></span>
-        <button id="refresh">Refresh</button>
         <button id="signout">Sign out</button>
       </div>
     </header>
 
     <div class="grid">
-      <div class="card stat"><div class="v" id="sTotal">-</div><div class="l">Total players</div></div>
+      <div class="card stat tile" data-view="all"><div class="v" id="sTotal">-</div><div class="l">Total players</div></div>
       <div class="card stat"><div class="v" id="sTop">-</div><div class="l">Top score</div></div>
-      <div class="card stat online"><div class="v"><span class="dot"></span><span id="sOnline">-</span></div><div class="l">Online now</div><div class="who" id="sOnlineWho"></div></div>
-      <div class="card stat"><div class="v" id="s24">-</div><div class="l">Active in 24 hours</div></div>
-      <div class="card stat"><div class="v" id="s7">-</div><div class="l">Active in 7 days</div></div>
-      <div class="card stat"><div class="v" id="s30">-</div><div class="l">Active in 30 days</div></div>
+      <div class="card stat online tile" data-view="online"><div class="v"><span class="dot"></span><span id="sOnline">-</span></div><div class="l">Online now</div><div class="who" id="sOnlineWho"></div></div>
+      <div class="card stat tile" data-view="d1"><div class="v" id="s24">-</div><div class="l">Active in 24 hours</div></div>
+      <div class="card stat tile" data-view="d7"><div class="v" id="s7">-</div><div class="l">Active in 7 days</div></div>
+      <div class="card stat tile" data-view="d30"><div class="v" id="s30">-</div><div class="l">Active in 30 days</div></div>
       <div class="card stat"><div class="v" id="sBack">-</div><div class="l">Came back another day</div></div>
-      <div class="card stat fake" id="fakeCard"><div class="v" id="sFake">-</div><div class="l">Possible fake players</div></div>
+      <div class="card stat fake tile" id="fakeCard" data-view="fake"><div class="v" id="sFake">-</div><div class="l">Possible fake players</div></div>
     </div>
 
-    <h2>Players</h2>
-    <div class="toolbar">
-      <input type="search" id="q" placeholder="Search by name or phone">
-      <label class="chk"><input type="checkbox" id="onlyFake"> Only possible fakes</label>
+    <h2>Players <span class="sub">· tap a number above to filter</span></h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>🏆 Top 10 · Classic</h3>
+        <ol class="top" id="top"></ol>
+      </div>
+      <div class="card">
+        <h3>👥 All players</h3>
+        <div id="vchip"></div>
+        <div class="toolbar">
+          <input type="search" id="q" placeholder="Search name, email or phone…" aria-label="Search players">
+          <button id="refresh2">↻ Refresh</button>
+          <button id="csv">⬇ Export CSV</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th data-k="name">Player</th>
+              <th data-k="email">Google account</th>
+              <th data-k="country">Country</th>
+              <th data-k="device">Phone</th>
+              <th class="r" data-k="classic">Best score</th>
+              <th class="r" data-k="quest">Quest level</th>
+              <th data-k="seen">Last seen</th>
+              <th></th>
+            </tr></thead>
+            <tbody id="rows"><tr><td colspan="8" class="msg">Loading...</td></tr></tbody>
+          </table>
+        </div>
+        <p class="sub" id="count"></p>
+      </div>
     </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr>
-          <th data-k="name">Name</th>
-          <th class="r" data-k="classic">Classic best</th>
-          <th class="r" data-k="quest">Quest level</th>
-          <th data-k="device">Phone</th>
-          <th data-k="seen">Last seen</th>
-        </tr></thead>
-        <tbody id="rows"><tr><td colspan="5" class="msg">Loading...</td></tr></tbody>
-      </table>
-    </div>
-    <p class="sub">"Online now" means the game is open on screen: it checks in every minute and reports the moment the player leaves. This page updates live. Hold or hover a time to see the exact date. Players on an app version older than this update show their last day played instead of an exact time.</p>
 
     <h2>Other dashboards</h2>
     <div class="links">
@@ -126,10 +162,12 @@
   </div>
 </div>
 
+<dialog id="det"><div id="detBody"></div><div style="text-align:right;margin-top:14px"><button id="detClose">Close</button></div></dialog>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
@@ -153,6 +191,15 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 $("lnkFirebase").href = "https://console.firebase.google.com/project/" + FIREBASE_CONFIG.projectId;
 
+const VIEWS = {
+  all:    { label: "All players", keep: () => true },
+  online: { label: "Online now", keep: p => isOn(p) },
+  d1:     { label: "Active in 24 hours", keep: p => !p.noRecord && Date.now() - p.seen <= DAY },
+  d7:     { label: "Active in 7 days", keep: p => !p.noRecord && Date.now() - p.seen <= 7 * DAY },
+  d30:    { label: "Active in 30 days", keep: p => !p.noRecord && Date.now() - p.seen <= 30 * DAY },
+  fake:   { label: "Possible fakes", keep: p => p.fake.length > 0 }
+};
+let view = "all";
 let players = [], sortKey = "seen", sortDir = -1, timer = null, unsubs = [];
 let instDocs = [], lbDocs = [];
 
@@ -162,7 +209,7 @@ $("signin").onclick = async () => {
   catch (e) { $("loginerr").textContent = "Sign-in failed: " + (e.code || e.message); }
 };
 $("signout").onclick = () => signOut(auth);
-$("refresh").onclick = listen;
+
 
 onAuthStateChanged(auth, user => {
   const ok = user && user.emailVerified && user.email === ADMIN_EMAIL;
@@ -213,6 +260,10 @@ function build() {
         name: x.name || (entry && entry.name) || "Player",
         classic: Math.max(Number(x.classicBest) || 0, entry ? Number(entry.score) || 0 : 0),
         deviceBest: Number(x.classicBest) || 0,
+        uid: x.uid || "",
+        email: x.email || "",
+        country: (x.country || "").toUpperCase(),
+        ads: Number(x.ads) || 0,
         lbScore: entry ? Number(entry.score) || 0 : null,
         quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
         questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1),
@@ -235,7 +286,7 @@ function build() {
         id: d.id, name: x.name || "Player", classic: Number(x.score) || 0, deviceBest: null,
         lbScore: Number(x.score) || 0, quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
         questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1), stars: Number(x.questStars) || 0,
-        device: "", seen: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0, exact: false,
+        device: "", email: "", country: "", uid: d.id, ads: null, seen: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0, exact: false,
         firstDay: "", days: 0, games: null, signedIn: true, noRecord: true
       });
     });
@@ -294,6 +345,9 @@ function stats() {
   $("fakeCard").classList.toggle("clean", fakes === 0);
 }
 
+const regionName = c => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c); } catch (_) { return c; } };
+const flag = c => c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0))) : "";
+const countryLabel = c => c ? `${flag(c)} ${regionName(c)}` : "—";
 const fullDate = t => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 function lastSeen(p) {
   if (!p.seen) return '<span class="sub">—</span>';
@@ -315,29 +369,76 @@ function ago(t) {
   return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function render() {
+function visible() {
   const term = $("q").value.trim().toLowerCase();
-  const onlyFake = $("onlyFake").checked;
-  let list = players.filter(p =>
-    (!term || p.name.toLowerCase().includes(term) || p.device.toLowerCase().includes(term)) &&
-    (!onlyFake || p.fake.length));
-  list.sort((a, b) => {
-    const x = a[sortKey], y = b[sortKey];
-    return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir;
-  }).sort((a, b) => isOn(b) - isOn(a)); // online players always at the top
-  $("rows").innerHTML = list.length ? list.map((p, i) =>
-    `<tr><td class="nm" data-l="Name"><span class="rank">${i + 1}</span>${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}` +
-      (p.noRecord ? '<div class="sub">Older app – phone shows after update</div>' : "") +
-      p.fake.map(w => `<div class="flag">⚠ ${esc(w)}</div>`).join("") + `</td>` +
-    `<td class="num r" data-l="Classic best">${p.classic.toLocaleString()}</td>` +
-    `<td class="num r" data-l="Quest level">${p.quest}${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
-    `<td class="dev" data-l="Phone">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
-    `<td class="seen" data-l="Last seen">${lastSeen(p)}</td></tr>`
-  ).join("") : '<tr><td colspan="5" class="msg">No players found.</td></tr>';
+  return players.filter(p => VIEWS[view].keep(p) && (!term || (p.name + " " + p.device + " " + p.email).toLowerCase().includes(term)))
+    .sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      return (typeof x === "string" ? x.localeCompare(y) : (x ?? -1) - (y ?? -1)) * sortDir;
+    }).sort((a, b) => isOn(b) - isOn(a)); // online players always at the top
 }
 
+function render() {
+  const t10 = players.filter(p => !p.fake.length && p.classic > 0).sort((a, b) => b.classic - a.classic).slice(0, 10);
+  $("top").innerHTML = t10.length ? t10.map((p, i) =>
+    `<li><span class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="nm">${isOn(p) ? '<span class="dot"></span>' : ""}${esc(p.name)}</span><span class="num">${p.classic.toLocaleString()}</span></li>`
+  ).join("") : "<li class='sub'>No scores yet.</li>";
+  $("vchip").innerHTML = view !== "all" ? `<span class="chip">Showing: ${VIEWS[view].label} <button id="vclear" aria-label="Show all players">✕</button></span>` : "";
+  if ($("vclear")) $("vclear").onclick = () => setView("all");
+  document.querySelectorAll(".tile").forEach(t => t.classList.toggle("sel", view !== "all" && t.dataset.view === view));
+  const list = visible();
+  $("rows").innerHTML = list.length ? list.map(p =>
+    `<tr><td><button class="pname" data-det="${esc(p.id)}" title="Show all details">${isOn(p) ? '<span class="dot" title="Online now"></span>' : ""}${esc(p.name)}${p.signedIn ? ' <span class="sub">✓</span>' : ""}${p.fake.length ? ' <span title="Numbers to check">⚠️</span>' : ""}</button>` +
+      (p.noRecord ? '<div class="sub">Older app – phone shows after update</div>' : "") + `</td>` +
+    `<td class="sub">${esc(p.email || "—")}</td>` +
+    `<td class="seen">${esc(countryLabel(p.country))}</td>` +
+    `<td class="dev">${p.device ? esc(p.device) : '<span class="sub">unknown</span>'}</td>` +
+    `<td class="num r">${p.classic.toLocaleString()}</td>` +
+    `<td class="r"><span class="pill">Lv ${p.quest}</span>${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
+    `<td class="seen">${lastSeen(p)}</td>` +
+    `<td><button class="small warn" data-del="${esc(p.id)}" title="Delete this player">Delete</button></td></tr>`
+  ).join("") : '<tr><td colspan="8" class="msg">No matching players.</td></tr>';
+  $("count").textContent = `Showing ${list.length} of ${players.length} players. "Online now" means the game is open on screen (it checks in every minute and reports the moment the player leaves). Updates live.`;
+  document.querySelectorAll("th[data-k]").forEach(th => { th.classList.toggle("sorted", th.dataset.k === sortKey); th.classList.toggle("asc", th.dataset.k === sortKey && sortDir === 1); });
+}
+function setView(v) { view = v; if (v === "online") { sortKey = "seen"; sortDir = -1; } render(); $("rows").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); }
+document.querySelectorAll(".tile").forEach(t => t.onclick = () => setView(t.dataset.view));
+
+function openDet(id) {
+  const p = players.find(x => x.id === id); if (!p) return;
+  const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  $("detBody").innerHTML = `<h3>${isOn(p) ? '<span class="dot"></span>' : ""}${esc(p.name)}</h3><dl>` +
+    row("Player name", esc(p.name)) +
+    row("Google account", esc(p.email || "—")) +
+    row("Country", esc(countryLabel(p.country))) +
+    row("Phone", p.device ? esc(p.device) : "unknown") +
+    row("Best score", p.classic.toLocaleString()) +
+    row("Level in Quest", p.quest + (p.stars !== null ? " · ★" + p.stars : "")) +
+    row("Last seen", isOn(p) ? '<span class="on">Online now</span>' : (p.seen ? (p.exact ? ago(p.seen) + " (" + fullDate(p.seen) + ")" : new Date(p.seen).toLocaleDateString("en-IN")) : "—")) +
+    (p.fake.length ? row("Check", p.fake.map(w => "⚠ " + esc(w)).join("<br>")) : "") + `</dl>`;
+  $("det").showModal();
+}
+$("detClose").onclick = () => $("det").close();
+$("rows").addEventListener("click", async e => {
+  const d = e.target.closest("[data-det]"); if (d) { openDet(d.dataset.det); return; }
+  const id = e.target.dataset && e.target.dataset.del; if (!id) return;
+  const p = players.find(x => x.id === id);
+  if (prompt(`Delete "${p && p.name}" from the admin list and the leaderboard?\nThis cannot be undone. Type DELETE to confirm.`) !== "DELETE") return;
+  try {
+    if (p.uid) await deleteDoc(doc(db, "leaderboard", p.uid));
+    if (!p.noRecord) await deleteDoc(doc(db, "installs", p.id));
+  } catch (err) { alert("Could not delete: " + (err.code || err.message)); }
+});
+$("csv").onclick = () => {
+  const head = ["Player", "Google account", "Country", "Phone", "Best score", "Quest level", "Stars", "Last seen"];
+  const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [head, ...players.map(p => [p.name, p.email, p.country ? regionName(p.country) : "", p.device, p.classic, p.quest, p.stars ?? "", p.seen ? new Date(p.seen).toISOString() : ""])].map(r => r.map(cell).join(","));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
+  a.download = "quantum-grid-players.csv"; a.click();
+};
+$("refresh2").onclick = listen;
+
 $("q").oninput = render;
-$("onlyFake").onchange = render;
 document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
   const k = th.dataset.k;
   if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "name" || k === "device") ? 1 : -1; }
