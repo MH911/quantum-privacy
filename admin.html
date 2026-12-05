@@ -354,18 +354,21 @@ function lastSeen(p) {
   if (isOn(p)) return '<span class="on"><span class="dot"></span>Online now</span>';
   const ms = Date.now() - p.seen;
   if (!p.exact) {
-    // Older app versions only send the day.
-    const d = Math.floor(ms / DAY);
-    return `<span title="${esc(new Date(p.seen).toLocaleDateString("en-IN"))}">${d <= 0 ? "Today" : d === 1 ? "Yesterday" : ago(p.seen)}</span>`;
+    // Older app versions only send the day, not the time.
+    const startOf = t => new Date(new Date(t).toDateString()).getTime();
+    const d = Math.round((startOf(Date.now()) - startOf(p.seen)) / DAY);
+    const txt = d <= 0 ? "Under 24 hr ago" : d === 1 ? "1 day ago" : d + " days ago";
+    return `<span title="${esc(new Date(p.seen).toLocaleDateString("en-IN"))} (older app: exact time not known)">${txt}</span>`;
   }
   return `<span title="${esc(fullDate(p.seen))}">${ago(p.seen)}</span>`;
 }
-// "5 min ago", "3 h ago", "12 days ago", then the date.
+// "5 min ago", "1 hr ago", "10 hr ago", "1 day ago", "2 days ago", then the date after 90 days.
 function ago(t) {
   const m = (Date.now() - t) / 60000;
   if (m < 60) return Math.max(1, Math.round(m)) + " min ago";
-  if (m < 1440) return Math.round(m / 60) + " h ago";
-  if (m < 43200) return Math.round(m / 1440) + " days ago";
+  if (m < 1440) return Math.floor(m / 60) + " hr ago";
+  const d = Math.floor(m / 1440);
+  if (d <= 90) return d + (d === 1 ? " day ago" : " days ago");
   return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
