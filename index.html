@@ -13,22 +13,25 @@
 </head>
 <body>
 <h1>Quantum Grid – Privacy Policy</h1>
-<p class="meta">Published by Quantum Play Studio (“we”, “us”). Effective date: 4 December 2026. Contact: meetharia57@gmail.com</p>
+<p class="meta">Published by Quantum Play Studio (“we”, “us”). Effective date: 17 December 2026. Contact: meetharia57@gmail.com</p>
 
 <p>Quantum Grid is a block puzzle game for Android. This policy explains what information the app uses, why, and how you can delete it.</p>
 
 <h2>Information we collect</h2>
-<p><strong>If you play as a guest</strong>, your scores, settings, username, avatar and any photo you choose stay on your device. We do not receive them.</p>
+<p><strong>If you play as a guest</strong>, your saved games, coins, settings, avatar and any photo you choose from your gallery stay on your device, and your scores are not added to the leaderboards. We do receive the play statistics and crash reports described below, which include your in-game name and best score.</p>
 <p><strong>If you sign in with Google</strong>, we receive from your Google account, through Google Sign-In and Firebase Authentication:</p>
 <ul>
   <li>your name, email address and profile picture, and a unique account ID.</li>
 </ul>
-<p>We use your name and profile picture to fill in your in-game profile on your device. If you join the global leaderboard, we store in Google Firebase Cloud Firestore:</p>
+<p>We use your name and profile picture to fill in your in-game profile. When you are signed in, your scores are added to the leaderboards, and we store in Google Firebase Cloud Firestore:</p>
 <ul>
-  <li>your account ID, your display name (your Google name or the username you chose), your best Classic score, your Quantum Quest level and stars, and the time it was updated.</li>
+  <li><strong>All-time leaderboard:</strong> your account ID, your display name (your Google name or the username you chose), a link to your Google profile picture, your best Classic score, your Quantum Quest level and stars, your player level, and the time it was updated.</li>
+  <li><strong>Weekly leaderboard:</strong> for each week you play Classic, your account ID, display name, a link to your Google profile picture, your best score that week, your player level, your league, and the time it was updated.</li>
 </ul>
-<p><strong>Play statistics (all players):</strong> to see how the game is played, which levels are too hard, and to spot cheating, the app saves in Cloud Firestore a record linked to a random ID created on your device (not your email or advertising ID). It holds: the in-game name you chose, your phone's maker and model (for example "Samsung SM-A546E"), when the game was last open (updated every minute while it is on screen), the first and last day you played, how many days you played, how many games you played, the highest Quantum Quest level you reached, your best Classic score, how many ads you watched and, if you signed in, your leaderboard account ID and your Google account email, and the country set on your phone. Only the developer can read these records.</p>
-<p>Your display name, best Classic score, and Quantum Quest level and stars are visible to other players on the global leaderboard. Your email address and profile picture are not shown to other players.</p>
+<p><strong>Play statistics (all players):</strong> to see how the game is played, which levels are too hard, and to spot cheating, the app saves in Cloud Firestore a record linked to a random ID created on your device (not your email or advertising ID). It holds: the in-game name you chose, your phone's maker and model (for example "Samsung SM-A546E"), when the game was last open (updated every minute while it is on screen), the first and last day you played, how many days you played, how many games you played, the highest Quantum Quest level you reached, your best Classic score, how many ads you watched and, if you signed in, your leaderboard account ID and your Google account email, and your country (from your SIM card or mobile network, or else the region set on your phone; we do not use your location). Only the developer can read these records.</p>
+<p><strong>“Playing now” count (all players):</strong> while the game is open, we store the random ID above with the time it was last active, to show how many people are playing. It holds no name or other details, and it is removed when you leave the game.</p>
+<p><strong>Crash reports (all players):</strong> if the game crashes, Google Firebase Crashlytics sends us a report so we can fix the problem. It includes what the app was doing when it crashed, the app version, your device model, Android version, memory and storage information, whether the device is rooted, and random installation IDs. It does not include your name, email or scores.</p>
+<p><strong>What other players can see:</strong> if you are signed in, the leaderboards show your display name, Google profile picture, Classic scores, Quantum Quest level and stars, player level, league and any weekly medal. Your email address, phone model and country are never shown to other players.</p>
 
 <h2>Advertising</h2>
 <p>The app shows ads provided by Google AdMob. AdMob may collect and use your device’s advertising ID, IP address, device and app information, and ad interactions to deliver and measure ads, and to show personalised ads where permitted. You can reset or opt out of personalised ads in your device’s Android settings (Settings → Privacy → Ads). See <a href="https://policies.google.com/technologies/ads">Google’s advertising policy</a>.</p>
@@ -36,21 +39,23 @@
 <h2>How we use information</h2>
 <ul>
   <li>To sign you in and to show your profile in the game.</li>
-  <li>To run the global leaderboard.</li>
+  <li>To run the all-time and weekly leaderboards, leagues and medals.</li>
+  <li>To bring back your best score, Quantum Quest level and stars, and player level when you sign in again.</li>
+  <li>To understand how the game is played, spot cheating, and find and fix crashes.</li>
   <li>To show ads that help keep the game free.</li>
 </ul>
 <p>We do not sell your personal information. We do not use Firebase Analytics.</p>
 
 <h2>Service providers</h2>
-<p>We use Google services (Firebase Authentication, Cloud Firestore, Google Sign-In, AdMob). Google processes data on our behalf under its own terms and privacy policy: <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Data is sent over encrypted connections.</p>
+<p>We use Google services (Firebase Authentication, Cloud Firestore, Firebase Crashlytics, Google Sign-In, AdMob). Google processes data on our behalf under its own terms and privacy policy: <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Data is sent over encrypted connections.</p>
 
 <h2 id="delete">Deleting your data and account</h2>
-<p><strong>In the app:</strong> open Settings → Account → Delete account. This removes your leaderboard entry and your play statistics, signs you out, deletes your Firebase sign-in account where possible, and erases your profile, scores and progress stored on the device.</p>
-<p><strong>By email:</strong> if you cannot use the app, email us at meetharia57@gmail.com from the address linked to your Google account, with the subject “Delete my Quantum Grid data”. We will delete your leaderboard entry and sign-in account within 30 days.</p>
+<p><strong>In the app:</strong> open Settings → Account → Delete account. This removes your all-time and weekly leaderboard entries and your play statistics, signs you out, deletes your Firebase sign-in account where possible, and erases your profile, scores and progress stored on the device. Please update to the latest version of the game first: versions before 1.50 do not remove weekly leaderboard entries.</p>
+<p><strong>By email:</strong> if you cannot use the app, email us at meetharia57@gmail.com from the address linked to your Google account, with the subject “Delete my Quantum Grid data”. We will delete your all-time and weekly leaderboard entries, your play statistics and your sign-in account within 30 days.</p>
 <p>Uninstalling the app removes the data stored on your device. It does not by itself remove online data, so please use one of the options above first.</p>
 
 <h2>Data retention</h2>
-<p>Online data is kept until you delete it or we remove inactive entries. Data on your device is kept until you delete the account or uninstall the app.</p>
+<p>Online data is kept until you delete it or we remove inactive entries. Data on your device is kept until you delete the account or uninstall the app. If backup is turned on in your phone’s settings, Android may also keep a copy in your own Google account. Crash reports are not linked to your sign-in account; Google keeps them for 90 days and then begins removing them.</p>
 
 <h2>Children</h2>
 <p>Quantum Grid is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has signed in, contact us and we will delete the data.</p>
