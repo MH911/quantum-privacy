@@ -70,6 +70,22 @@
   .tile { cursor:pointer; transition:transform .08s; } .tile:hover { transform:translateY(-2px); border-color:var(--acc); }
   .tile.sel { outline:2px solid var(--acc); outline-offset:2px; }
   h3 { margin:0 0 12px; font-size:15px; }
+  .tabs { display:flex; gap:8px; margin-bottom:20px; }
+  .tabs button[aria-selected=true] { background:var(--acc); color:#1b1b00; border-color:var(--acc); font-weight:600; }
+  .fests { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px; margin-top:14px; }
+  .fest { display:grid; grid-template-columns:112px minmax(0,1fr); gap:14px; align-items:start; }
+  .fest.live { border-color:var(--ok); }
+  .fest .pic { padding:0; border:0; background:none; border-radius:12px; overflow:hidden; line-height:0; }
+  .fest .pic img { width:112px; height:243px; object-fit:cover; border-radius:12px; display:block; }
+  .fest h3 { margin:0 0 4px; font-size:16px; }
+  .fest label { display:block; margin-top:10px; color:var(--mut); font-size:12px; }
+  .fest input { display:block; width:100%; min-width:0; margin-top:4px; background:var(--bg); color:var(--fg); color-scheme:dark; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:14px system-ui,sans-serif; }
+  .state { font-size:13px; color:var(--mut); } .state.live { color:var(--ok); font-weight:600; } .state.bad { color:var(--bad); }
+  .fest .small { margin-top:10px; }
+  .festsave { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 0; background:var(--bg); }
+  dialog#pics { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:16px; max-width:640px; width:calc(100% - 32px); }
+  dialog#pics::backdrop { background:rgba(0,0,0,.7); }
+  #picsBody { display:grid; grid-template-columns:1fr 1fr; gap:12px; } #picsBody img { width:100%; height:auto; border-radius:14px; display:block; } #picsBody figure { margin:0; text-align:center; } 
   .grid2.solo { grid-template-columns:minmax(0,1fr); }
   .grid2 { display:grid; grid-template-columns:270px minmax(0,1fr); gap:14px; align-items:start; }
   @media (max-width:1100px) { .grid2 { grid-template-columns:minmax(0,1fr); } }
@@ -110,6 +126,18 @@
       </div>
     </header>
 
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabPlayers" aria-selected="true" aria-controls="pPlayers">👥 Players</button>
+      <button role="tab" id="tabFests" aria-selected="false" aria-controls="pFests">🎉 Festivals</button>
+    </div>
+
+    <div id="pFests" role="tabpanel" aria-labelledby="tabFests" hidden>
+      <p class="sub" style="margin:0">Choose a start and end date for each festival, then press Save. The game shows that look on those days, both days included. No dates = off. Works in game version 1.51 and newer; players get changes the next time they open the game. Tap a picture to see it bigger.</p>
+      <div class="fests" id="fests"></div>
+      <div class="festsave"><button class="primary" id="festSave" disabled>Save dates</button><span class="sub" id="festMsg" role="status">Loading...</span></div>
+    </div>
+
+    <div id="pPlayers" role="tabpanel" aria-labelledby="tabPlayers">
     <div class="grid">
       <div class="card stat tile" data-view="all"><div class="v" id="sTotal">-</div><div class="l">Total players</div></div>
       <div class="card stat"><div class="v" id="sTop">-</div><div class="l">Top score</div></div>
@@ -157,15 +185,17 @@
       <a class="card" href="https://admob.google.com/" target="_blank" rel="noopener"><div class="t">AdMob</div><div class="d">Ad earnings, impressions, fill rate, eCPM.</div></a>
       <a class="card" id="lnkFirebase" href="https://console.firebase.google.com/" target="_blank" rel="noopener"><div class="t">Firebase console</div><div class="d">Sign-ins, database usage, rules.</div></a>
     </div>
+    </div>
   </div>
 </div>
 
+<dialog id="pics"><h3 id="picsName"></h3><div id="picsBody"></div><div style="text-align:right;margin-top:14px"><button id="picsClose">Close</button></div></dialog>
 <dialog id="det"><div id="detBody"></div><div style="text-align:right;margin-top:14px"><button id="detClose">Close</button></div></dialog>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, deleteDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
@@ -237,7 +267,8 @@ function listen() {
   };
   unsubs = [
     onSnapshot(collection(db, "installs"), s => { instDocs = s.docs; build(); }, fail),
-    onSnapshot(collection(db, "leaderboard"), s => { lbDocs = s.docs; build(); }, fail)
+    onSnapshot(collection(db, "leaderboard"), s => { lbDocs = s.docs; build(); }, fail),
+    onSnapshot(doc(db, "config", "festivals"), s => { if (!festDirty) { drawFests(s.exists() ? s.data().items || {} : {}); if ($("festMsg").textContent === "Loading...") $("festMsg").textContent = ""; } }, festFail)
   ];
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && players.length) { stats(); render(); } });
@@ -300,6 +331,88 @@ function build() {
       '. Check that the new Firestore rules are published.</td></tr>';
   }
 }
+
+// ---- Tabs ----
+function openTab(fests) {
+  show("pFests", fests); show("pPlayers", !fests);
+  $("tabFests").setAttribute("aria-selected", fests); $("tabPlayers").setAttribute("aria-selected", !fests);
+}
+$("tabPlayers").onclick = () => openTab(false);
+$("tabFests").onclick = () => openTab(true);
+
+// ---- Festivals: the looks are built into the game; the days are chosen here. ----
+const FESTIVALS = [
+  { id: "christmas", name: "🎄 Christmas" },
+  { id: "newyear", name: "🎆 New Year" },
+  { id: "sankranti", name: "🪁 Makar Sankranti" },
+  { id: "republic", name: "🇮🇳 Republic Day" },
+  { id: "holi", name: "🎨 Holi" },
+  { id: "diwali", name: "🪔 Diwali" }
+];
+let festDirty = false;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const niceDay = s => new Date(s + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+function festFail(e) {
+  $("festSave").disabled = true;
+  $("festMsg").textContent = "Could not load the festival dates: " + (e.code || e.message) + ". Publish the new Firestore rules, then reload this page.";
+}
+function drawFests(items) {
+  $("fests").innerHTML = FESTIVALS.map(f => {
+    const x = items[f.id] || { from: "", to: "" };
+    return `<div class="card fest" data-f="${f.id}">
+      <button class="pic" data-pic="${f.id}" title="See it bigger"><img src="festivals/${f.id}-home.webp" alt="${esc(f.name)} home screen" width="112" height="243"></button>
+      <div><h3>${f.name}</h3><div class="state"></div>
+        <label>Start date<input type="date" data-k="from" value="${esc(x.from)}"></label>
+        <label>End date<input type="date" data-k="to" value="${esc(x.to)}"></label>
+        <button class="small" data-clear>Clear dates</button></div></div>`;
+  }).join("");
+  $("festSave").disabled = false;
+  festStates();
+}
+function readFests() {
+  const items = {};
+  document.querySelectorAll(".fest").forEach(d => {
+    items[d.dataset.f] = { from: d.querySelector("[data-k=from]").value, to: d.querySelector("[data-k=to]").value };
+  });
+  return items;
+}
+const festProblem = x => !x.from && !x.to ? "" : !x.from ? "Choose a start date." : !x.to ? "Choose an end date." : x.to < x.from ? "The end date is before the start date." : "";
+function festStates() {
+  const items = readFests(), t = today();
+  document.querySelectorAll(".fest").forEach(d => {
+    const x = items[d.dataset.f], bad = festProblem(x), live = !bad && x.from && t >= x.from && t <= x.to, el = d.querySelector(".state");
+    el.textContent = bad || (!x.from ? "Off" : live ? "On until " + niceDay(x.to) : t < x.from ? "Starts " + niceDay(x.from) : "Finished " + niceDay(x.to));
+    el.className = "state" + (bad ? " bad" : live ? " live" : "");
+    d.classList.toggle("live", !!live);
+  });
+}
+const festEdited = () => { festDirty = true; $("festMsg").textContent = "Not saved yet."; festStates(); };
+$("fests").addEventListener("input", festEdited);
+$("fests").addEventListener("click", e => {
+  const c = e.target.closest("[data-clear]"), p = e.target.closest("[data-pic]");
+  if (c) { c.closest(".fest").querySelectorAll("input").forEach(i => { i.value = ""; }); festEdited(); }
+  if (p) {
+    $("picsName").textContent = FESTIVALS.find(f => f.id === p.dataset.pic).name;
+    $("picsBody").innerHTML = ["home", "game"].map(k => `<figure><img src="festivals/${p.dataset.pic}-${k}.webp" alt="${k} screen" width="480" height="1040"><figcaption class="sub">${k === "home" ? "Home screen" : "During a game"}</figcaption></figure>`).join("");
+    $("pics").showModal();
+  }
+});
+$("picsClose").onclick = () => $("pics").close();
+$("festSave").onclick = async () => {
+  const items = readFests();
+  const bad = FESTIVALS.find(f => festProblem(items[f.id]));
+  if (bad) { $("festMsg").textContent = "Check the dates for " + bad.name + "."; return; }
+  Object.keys(items).forEach(k => { if (!items[k].from) delete items[k]; });
+  $("festSave").disabled = true; $("festMsg").textContent = "Saving...";
+  try {
+    await setDoc(doc(db, "config", "festivals"), { items, updated: serverTimestamp() });
+    festDirty = false;
+    $("festMsg").textContent = "Saved. Players get it the next time they open the game.";
+  } catch (e) {
+    $("festMsg").textContent = "Could not save: " + (e.code || e.message) + ". Check that the new Firestore rules are published.";
+  }
+  $("festSave").disabled = false;
+};
 
 // Server-side style checks for players whose numbers can't come from real play.
 function checkFakes() {
