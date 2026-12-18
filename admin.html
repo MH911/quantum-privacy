@@ -296,7 +296,7 @@ function build() {
         country: (x.country || "").toUpperCase(),
         ads: Number(x.ads) || 0,
         lbScore: entry ? Number(entry.score) || 0 : null,
-        quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
+        quest: Math.max(1, Math.min(251, Number(x.questLevel) || 1)),
         questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1),
         stars: entry ? Number(entry.questStars) || 0 : null,
         device: x.device || "",
@@ -315,7 +315,7 @@ function build() {
       const x = d.data();
       players.push({
         id: d.id, name: x.name || "Player", classic: Number(x.score) || 0, deviceBest: null,
-        lbScore: Number(x.score) || 0, quest: Math.max(1, Math.min(100, Number(x.questLevel) || 1)),
+        lbScore: Number(x.score) || 0, quest: Math.max(1, Math.min(251, Number(x.questLevel) || 1)),
         questCleared: Math.max(0, (Number(x.questLevel) || 1) - 1), stars: Number(x.questStars) || 0,
         device: "", email: "", country: "", uid: d.id, ads: null, seen: x.updated && x.updated.toMillis ? x.updated.toMillis() : 0, exact: false,
         firstDay: "", days: 0, games: null, signedIn: true, noRecord: true
