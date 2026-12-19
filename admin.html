@@ -92,6 +92,14 @@
   .set input[type=checkbox] { appearance:none; flex:none; width:46px; height:26px; margin:0; border-radius:99px; background:var(--line); position:relative; cursor:pointer; transition:background .15s; }
   .set input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--fg); transition:left .15s; }
   .set input[type=checkbox]:checked { background:var(--ok); } .set input[type=checkbox]:checked::after { left:23px; }
+  .word { display:block; padding:11px 0; border-top:1px solid var(--line); }
+  .word label { display:block; margin-bottom:5px; }
+  .word input, #remList { display:block; width:100%; min-width:0; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:14px/1.5 system-ui,sans-serif; }
+  .word input:focus-visible, #remList:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  .word .sub { display:block; margin-top:4px; overflow-wrap:anywhere; } .word .sub:empty { display:none; } .word .sub b { color:var(--acc); font-weight:600; }
+  .word.wrong input, .word.wrong #remList { border-color:var(--bad); } .word.wrong .sub { color:var(--bad); }
+  #remList { min-height:330px; resize:vertical; }
+  @media (max-width:700px) { .word input, #remList { font-size:16px; } }
   .set input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
   .set.wrong input { border-color:var(--bad); } .set.wrong .sub { color:var(--bad); }
   @media (max-width:700px) { .tabs { flex-wrap:wrap; } .sets { grid-template-columns:minmax(0,1fr); } .set input[type=number] { font-size:16px; } }
@@ -142,6 +150,7 @@
       <button role="tab" id="tabPlayers" aria-selected="true" aria-controls="pPlayers">👥 Players</button>
       <button role="tab" id="tabFests" aria-selected="false" aria-controls="pFests">🎉 Festivals</button>
       <button role="tab" id="tabSets" aria-selected="false" aria-controls="pSets">⚙️ Settings</button>
+      <button role="tab" id="tabWords" aria-selected="false" aria-controls="pWords">✏️ Words</button>
     </div>
 
     <div id="pFests" role="tabpanel" aria-labelledby="tabFests" hidden>
@@ -154,6 +163,13 @@
       <p class="sub" style="margin:0">Change how the game works for every player, then press Save. Works in game version 1.64 and newer; players get changes the next time they open the game, or within 30 minutes if it is already open.</p>
       <div class="sets" id="sets"></div>
       <div class="festsave"><button class="primary" id="setSave" disabled>Save settings</button><button id="setReset" disabled>Set all to normal</button><span class="sub" id="setMsg" role="status">Loading...</span></div>
+    </div>
+
+    <div id="pWords" role="tabpanel" aria-labelledby="tabWords" hidden>
+      <p class="sub" style="margin:0 0 12px">Change the words players see, then press Save. Leave a box empty to use the normal words. Names in curly brackets, like {n}, are filled in by the game. Works in game version 1.65 and newer.</p>
+      <input type="search" id="wordQ" placeholder="Find words…" aria-label="Find words" style="width:100%">
+      <div class="sets" id="words"></div>
+      <div class="festsave"><button class="primary" id="wordSave" disabled>Save words</button><button id="wordReset" disabled>Set all to normal</button><span class="sub" id="wordMsg" role="status">Loading...</span></div>
     </div>
 
     <div id="pPlayers" role="tabpanel" aria-labelledby="tabPlayers">
@@ -291,7 +307,9 @@ function listen() {
     onSnapshot(doc(db, "config", "settings"), s => {
       setStored = s.exists() ? s.data().values || {} : {};
       if (!setDirty) { drawSets(setStored); if ($("setMsg").textContent === "Loading...") $("setMsg").textContent = ""; }
-    }, setFail)
+      wordStored = s.exists() ? s.data().words || {} : {};
+      if (!wordDirty) { drawWords(wordStored, s.exists() ? s.data().reminders : null); if ($("wordMsg").textContent === "Loading...") $("wordMsg").textContent = ""; }
+    }, e => { setFail(e); wordFail(e); })
   ];
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && players.length) { stats(); render(); } });
@@ -356,7 +374,7 @@ function build() {
 }
 
 // ---- Tabs ----
-const TABS = ["Players", "Fests", "Sets"];
+const TABS = ["Players", "Fests", "Sets", "Words"];
 function openTab(name) {
   TABS.forEach(t => { show("p" + t, t === name); $("tab" + t).setAttribute("aria-selected", t === name); });
 }
@@ -528,12 +546,235 @@ $("setSave").onclick = async () => {
   $("setSave").disabled = $("setReset").disabled = true; $("setMsg").textContent = "Saving...";
   const edits = setEdits; // typing while the save is on its way stays "not saved"
   try {
-    await setDoc(doc(db, "config", "settings"), { values, updated: serverTimestamp() });
+    await setDoc(doc(db, "config", "settings"), { values, updated: serverTimestamp() }, { mergeFields: ["values", "updated"] }); // the Words tab shares this record
     if (edits === setEdits) { setDirty = false; $("setMsg").textContent = "Saved. Players get it the next time they open the game."; }
   } catch (e) {
     $("setMsg").textContent = "Could not save: " + (e.code || e.message) + ". Check that the new Firestore rules are published.";
   }
   $("setSave").disabled = $("setReset").disabled = false;
+};
+
+// ---- Words: the game has the same list in Words.kt. ----
+// [key, label, normal words, longest text, hint]. Names in curly brackets are filled in by the game.
+const WORDS = [
+  { title: "🎉 Praise words", note: "The recorded voice only speaks the normal words. If you change a word, it is shown without the voice.", items: [
+    ["good", "2 lines at once", "Good!", 14, ""],
+    ["great", "3 lines at once", "Great!", 14, ""],
+    ["excellent", "4 lines at once", "Excellent!", 14, ""],
+    ["masterful", "5 or more lines at once", "Masterful!", 14, ""],
+    ["brilliant", "Combo of 3 or 4", "Brilliant!", 14, ""],
+    ["smooth", "Combo of 5 or more", "Smooth!", 14, ""],
+    ["perfect_big", "Whole board cleared, big letters", "PERFECT!", 12, ""],
+    ["perfect", "Whole board cleared, the owl says", "Perfect!", 24, ""],
+    ["new_style", "Whole board cleared, new block design", "New style!", 20, ""],
+    ["combo", "Combo, big letters", "COMBO", 9, "The number is added after it."],
+    ["owl_combo", "Combo of 5, 10, 15..., the owl says", "Combo {n}!", 24, "{n} = the combo"],
+    ["level_up", "New level in Classic", "Level {n}!", 18, "{n} = the level"],
+    ["near_best", "Close to the best score", "Near your best!", 18, ""],
+    ["new_big", "New best score, big letters", "NEW!", 9, ""],
+    ["high_score", "New best score, ribbon", "HIGH SCORE", 14, ""],
+    ["owl_best", "New best score, the owl says", "New best!", 24, ""],
+    ["owl_win", "Quest level won, the owl says", "You did it!", 24, ""]
+  ] },
+  { title: "🏠 Home screen", note: "", items: [
+    ["tagline", "Line under the game name", "Fill lines. Keep going.", 50, "Hidden while a festival look is on."],
+    ["best_score", "Best score title", "BEST SCORE", 20, ""],
+    ["playing_now", "Players online", "{n} playing now", 30, "{n} = number of players"],
+    ["play", "Play button", "PLAY", 14, ""],
+    ["leaders", "Leaderboard button", "Leaders", 10, ""],
+    ["styles", "Styles button", "Styles", 10, ""],
+    ["badges", "Badges button", "Badges", 10, ""]
+  ] },
+  { title: "🕹️ Choose how to play", note: "", items: [
+    ["choose", "Title", "Choose how to play", 26, ""],
+    ["classic", "Name of Classic", "Classic", 16, "Also used when sharing."],
+    ["classic_text", "About Classic", "Endless. Fill lines and chase your best score.", 90, ""],
+    ["best", "Best score", "Best  {n}", 24, "{n} = the score"],
+    ["continue_saved", "Saved Classic game", "Continue saved game", 28, "The score is added after it."],
+    ["start_new", "New Classic game", "Start a new game", 28, ""],
+    ["quest", "Name of Quantum Quest", "Quantum Quest", 18, ""],
+    ["quest_text", "About Quantum Quest", "Level after level. Reach each score goal and collect stars.", 90, ""],
+    ["level", "Level number", "Level {n}", 18, "{n} = the level"],
+    ["saved_on", "Saved Quest game", "Saved game on level {n}", 34, "{n} = the level"]
+  ] },
+  { title: "🎮 During a game", note: "", items: [
+    ["hint_drag", "Help line", "Drag to place • Tap to rotate", 34, ""],
+    ["hint_combo", "Combo going", "🔥 COMBO x{n} • keep going!", 34, "{n} = the combo"],
+    ["hint_perfect", "Whole board can be cleared", "✨ Clear the whole board!", 34, ""],
+    ["hint_danger", "Board nearly full", "⚠ Few moves left!", 34, ""],
+    ["undo", "Undo button", "Undo", 8, ""],
+    ["paused", "Pause menu title", "Paused", 20, ""],
+    ["resume", "Pause menu, go on", "Resume", 24, ""],
+    ["replay", "Pause menu, new game", "Replay (start over)", 24, ""],
+    ["save_quit", "Pause menu, leave", "Save and quit", 24, ""],
+    ["leave", "Back button, title", "Leave this game?", 30, ""],
+    ["leave_text", "Back button, text", "Save it and carry on later, or start a fresh game.", 100, ""],
+    ["save_game", "Back button, save", "Save game", 24, ""],
+    ["start_over", "Back button, new game", "Start over", 24, ""],
+    ["keep_playing", "Back button, stay", "Keep playing", 24, ""]
+  ] },
+  { title: "🏁 Game over", note: "", items: [
+    ["game_over", "Classic, title", "GAME OVER", 20, ""],
+    ["out_of_moves", "Quest level lost, title", "OUT OF MOVES", 20, ""],
+    ["cleared", "Quest level won, title", "LEVEL {n} CLEARED", 24, "{n} = the level"],
+    ["new_best", "New best score", "NEW BEST", 16, "Also on the shared picture."],
+    ["close_best", "Nearly beat the best score", "So close! Only {n} points to beat your best 🔥", 80, "{n} = points"],
+    ["far_best", "Further from the best score", "{n} points to beat your best. Try again!", 80, "{n} = points"],
+    ["goal", "Quest goal", "Goal: {n} points", 30, "{n} = points"],
+    ["close_goal", "Nearly cleared the level", "So close! Only {n} points to clear Level {level} 🔥", 90, "{n} = points, {level} = the level"],
+    ["far_goal", "Further from clearing it", "{n} points left to clear Level {level}. You can do it!", 90, "{n} = points, {level} = the level"],
+    ["chest_open", "Treasure chest earned", "🎁 Treasure chest unlocked on the map!", 50, ""],
+    ["all_done", "Last Quest level won", "You finished all {n} levels!", 50, "{n} = number of levels"],
+    ["continue_ad", "Continue button", "▶ CONTINUE • WATCH AD", 28, "Must still say that the player watches an ad."],
+    ["play_again", "Classic button", "PLAY AGAIN", 16, ""],
+    ["try_again", "Quest level lost, button", "TRY AGAIN", 16, ""],
+    ["next_level", "Quest level won, button", "NEXT LEVEL", 16, ""],
+    ["to_map", "Last Quest level won, button", "BACK TO MAP", 16, ""],
+    ["share", "Share button", "SHARE BOARD", 16, ""],
+    ["home", "Home button", "HOME", 10, ""],
+    ["ask_stars", "Ask to sign in after a Quest level", "🏆 Show your stars to the world!", 60, ""],
+    ["ask_score", "Ask to sign in after a best score", "🏆 Put {n} on the world leaderboard!", 60, "{n} = the score"]
+  ] },
+  { title: "👋 New players", note: "", items: [
+    ["welcome", "Welcome screen", "Sign in to save your scores and profile photo online.", 100, ""],
+    ["guest", "Guest button", "Play as guest", 24, ""],
+    ["later", "Under the buttons", "You can sign in later from Settings.", 60, ""],
+    ["how_to", "How to play, title", "HOW TO PLAY", 18, ""],
+    ["step_1", "How to play, step 1", "Drag a piece from below onto the board. Tap a piece to rotate it", 110, ""],
+    ["step_2", "How to play, step 2", "Fill a whole row or column to clear it and score points", 110, ""],
+    ["step_3", "How to play, step 3", "The game ends when no piece fits, even turned. Plan ahead!", 110, ""],
+    ["next", "Next button", "NEXT", 12, ""],
+    ["lets_play", "Last button", "LET'S PLAY", 16, ""]
+  ] },
+  { title: "🎁 Streak and treasure", note: "", items: [
+    ["streak_day", "Daily streak, title", "Day {n} streak!", 24, "{n} = the day"],
+    ["streak_new", "Streak started again", "New streak started!", 28, ""],
+    ["streak_text", "Daily streak, text", "Come back tomorrow to keep your streak. Miss a day and it starts again!", 120, ""],
+    ["streak_ok", "Daily streak, button", "Nice!", 20, ""],
+    ["chest_title", "Treasure chest, title", "Treasure found!", 24, ""],
+    ["chest_text", "Treasure chest, text", "Used before any ad when you tap Undo.", 80, ""],
+    ["chest_ok", "Treasure chest, button", "GREAT", 16, ""]
+  ] },
+  { title: "🪔 Festivals", note: "Shown while that festival look is on.", items: [
+    ["fest_christmas", "Christmas", "Merry Christmas!", 30, ""],
+    ["fest_newyear", "New Year", "Happy New Year {year}!", 30, "{year} = the new year"],
+    ["fest_sankranti", "Makar Sankranti", "Happy Makar Sankranti!", 30, ""],
+    ["fest_republic", "Republic Day", "Happy Republic Day!", 30, ""],
+    ["fest_holi", "Holi", "Happy Holi!", 30, ""],
+    ["fest_diwali", "Diwali", "Happy Diwali!", 30, ""],
+    ["gift_text", "Festival gift, text", "A gift for you from Quantum Play Studio", 80, ""],
+    ["gift_open", "Festival gift, button", "Open gift", 20, ""]
+  ] },
+  { title: "📤 Sharing and updates", note: "The Play Store link is always added to a shared score.", items: [
+    ["share_text", "Message with a shared score", "🧩 I scored {score} in Quantum Grid ({mode})! Can you beat me? 🔥", 160, "{score} = the score, {mode} = Classic or the level"],
+    ["share_dare", "On the shared picture", "Can you beat me?", 30, ""],
+    ["share_free", "On the shared picture, small", "Play free on Google Play", 40, ""],
+    ["update", "New version, title", "Update available", 30, ""],
+    ["update_text", "New version, text", "A newer version of Quantum Grid is ready on Google Play, with fixes and new features.", 160, ""],
+    ["update_yes", "New version, update button", "Update", 14, ""],
+    ["update_no", "New version, later button", "Later", 14, ""]
+  ] },
+  { title: "🔔 Reminder notifications", note: "", items: [
+    ["remind_title", "Title", "Quantum Grid", 40, ""],
+    ["remind_streak", "Streak not played today", "Don't lose your {n}-day streak! 🔥 Play today to keep it going.", 120, "{n} = days"]
+  ] }
+];
+const REMINDERS = [
+  "Your board is empty and a little lonely. Fill it up! 🧩",
+  "One quick round? (We both know it will be five.) 😂",
+  "Your best score called. It wants to be beaten. 📞",
+  "The blocks are lined up. Only you can place them! 🟦",
+  "A full line is waiting for you. Clear it! ✨",
+  "Quest levels are waiting. Can you reach the next star? ⭐",
+  "A treasure chest is waiting on the map. Come open it! 🎁",
+  "Take a 2 minute break and clear some lines. 🧘",
+  "Plot twist: you can score higher than yesterday. 😏",
+  "Your combo streak misses you. Come back and keep it going! 🔥",
+  "Tea break? Perfect time for one round of Quantum Grid. ☕",
+  "Those blocks won't place themselves. Well... they won't. 🤷",
+  "New day, new high score. Let's go! 🚀",
+  "Your brain called. It wants a little puzzle workout. 🧠",
+  "Three blocks are waiting. Can you fit them all? 🤔",
+  "Someone just beat a high score. Was it you? 🏆",
+  "Free Undo + fresh board = perfect comeback. ↩️",
+  "Clear 2 lines at once for a combo. Try it now! 💥",
+  "Bored? Quantum Grid fixes that in 30 seconds. ⏱️",
+  "The leaderboard is moving. Don't fall behind! 📈"
+];
+const MAX_REMINDERS = 60, REMINDER_MAX = 120;
+const WORD_LIST = WORDS.flatMap(g => g.items).map(([key, label, normal, max, hint]) => ({ key, label, normal, max, hint }));
+let wordDirty = false, wordEdits = 0, wordStored = {};
+function wordFail(e) {
+  $("wordSave").disabled = $("wordReset").disabled = true;
+  $("wordMsg").textContent = "Could not load the words: " + (e.code || e.message) + ". Publish the new Firestore rules, then reload this page.";
+}
+function drawWords(words, reminders) {
+  $("words").innerHTML = WORDS.map(g => `<div class="card"><h3>${esc(g.title)}</h3>${g.note ? `<p class="sub" style="margin:0 0 8px">${esc(g.note)}</p>` : ""}` + g.items.map(([key, label, normal, max]) => {
+    const v = typeof words[key] === "string" && words[key].trim() && words[key].length <= max ? words[key] : normal;
+    return `<div class="word" data-w="${key}"><label for="w_${key}">${esc(label)}</label><input type="text" id="w_${key}" maxlength="${max}" value="${esc(v)}" placeholder="${esc(normal)}"><span class="sub"></span></div>`;
+  }).join("") + (g === WORDS[WORDS.length - 1] ? `<div class="word" id="remRow"><label for="remList">Messages, one on each line</label><textarea id="remList" spellcheck="false"></textarea><span class="sub"></span></div>` : "") + "</div>").join("");
+  $("remList").value = (Array.isArray(reminders) && reminders.length ? reminders : REMINDERS).join("\n");
+  $("wordSave").disabled = $("wordReset").disabled = false;
+  wordStates(); wordFind();
+}
+/** What is in the box; an empty box means the normal words. */
+const readWord = w => { const v = $("w_" + w.key).value; return v.trim() ? v : w.normal; };
+const names = t => t.match(/\{[^{}]*\}?/g) || [];
+function wordProblem(w) {
+  const allowed = names(w.normal), bad = names(readWord(w)).find(n => !allowed.includes(n));
+  return !bad ? "" : allowed.length ? `${bad} will not work here. Use ${allowed.join(" or ")} exactly.` : `${bad} will not work here.`;
+}
+const readReminders = () => $("remList").value.split("\n").map(t => t.trim()).filter(Boolean);
+function remProblem() {
+  const list = readReminders(), long = list.find(t => t.length > REMINDER_MAX);
+  return long ? `This message is longer than ${REMINDER_MAX} letters: "${long.slice(0, 40)}…"` : list.length > MAX_REMINDERS ? `Use ${MAX_REMINDERS} messages or fewer.` : "";
+}
+function wordStates() {
+  WORD_LIST.forEach(w => {
+    const row = document.querySelector(`.word[data-w="${w.key}"]`), bad = wordProblem(w), v = readWord(w);
+    const missing = names(w.normal).filter(n => !v.includes(n));
+    row.classList.toggle("wrong", !!bad);
+    row.querySelector(".sub").innerHTML = bad ? esc(bad) : [v !== w.normal ? `<b>Changed</b> (normal: ${esc(w.normal)})` : "", missing.length ? `<b>${esc(missing.join(", "))} is not used, so players will not see it.</b>` : "", esc(w.hint)].filter(Boolean).join(" · ");
+  });
+  const bad = remProblem(), n = readReminders().length;
+  $("remRow").classList.toggle("wrong", !!bad);
+  $("remRow").querySelector(".sub").textContent = bad || (n ? `${n} message${n === 1 ? "" : "s"}. The game picks one at random each time.` : "Empty: the normal messages are used.");
+}
+function wordFind() {
+  const t = $("wordQ").value.trim().toLowerCase();
+  document.querySelectorAll("#words .card").forEach(card => {
+    let any = false;
+    card.querySelectorAll(".word").forEach(row => {
+      const hit = !t || (row.querySelector("label").textContent + " " + row.querySelector("input,textarea").value).toLowerCase().includes(t);
+      row.hidden = !hit; any = any || hit;
+    });
+    card.hidden = !any;
+  });
+}
+$("wordQ").oninput = wordFind;
+const wordEdited = () => { wordDirty = true; wordEdits++; $("wordMsg").textContent = "Not saved yet."; wordStates(); };
+$("words").addEventListener("input", wordEdited);
+$("wordReset").onclick = () => { drawWords({}, null); wordEdited(); $("wordMsg").textContent = "All set to normal. Press Save to use it."; };
+$("wordSave").onclick = async () => {
+  const bad = WORD_LIST.find(wordProblem);
+  if (bad || remProblem()) {
+    $("wordQ").value = ""; wordFind();
+    $("wordMsg").textContent = bad ? "Check the words for: " + bad.label : "Check the reminder messages.";
+    $(bad ? "w_" + bad.key : "remList").focus(); return;
+  }
+  // Only changed words are stored; anything this page does not know (from a newer page) is left as it is.
+  const words = { ...wordStored };
+  WORD_LIST.forEach(w => { const v = readWord(w); if (v === w.normal) delete words[w.key]; else words[w.key] = v; });
+  const list = readReminders(), reminders = list.join("\n") === REMINDERS.join("\n") ? [] : list; // empty = the normal ones
+  $("wordSave").disabled = $("wordReset").disabled = true; $("wordMsg").textContent = "Saving...";
+  const edits = wordEdits;
+  try {
+    await setDoc(doc(db, "config", "settings"), { words, reminders, updated: serverTimestamp() }, { mergeFields: ["words", "reminders", "updated"] });
+    if (edits === wordEdits) { wordDirty = false; $("wordMsg").textContent = "Saved. Players get it the next time they open the game."; }
+  } catch (e) {
+    $("wordMsg").textContent = "Could not save: " + (e.code || e.message) + ". Check that the new Firestore rules are published.";
+  }
+  $("wordSave").disabled = $("wordReset").disabled = false;
 };
 
 // Server-side style checks for players whose numbers can't come from real play.
