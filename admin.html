@@ -83,6 +83,18 @@
   .state { font-size:13px; color:var(--mut); } .state.live { color:var(--ok); font-weight:600; } .state.bad { color:var(--bad); }
   .fest .small { margin-top:10px; }
   .festsave { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 0; background:var(--bg); }
+  .sets { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; margin-top:14px; align-items:start; }
+  .sets h3 { margin:0 0 2px; font-size:16px; }
+  .set { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+  .set .txt { flex:1; min-width:0; } .set .txt label { display:block; }
+  .set .sub b { color:var(--acc); font-weight:600; }
+  .set input[type=number] { width:92px; flex:none; background:var(--bg); color:var(--fg); color-scheme:dark; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:14px system-ui,sans-serif; text-align:right; }
+  .set input[type=checkbox] { appearance:none; flex:none; width:46px; height:26px; margin:0; border-radius:99px; background:var(--line); position:relative; cursor:pointer; transition:background .15s; }
+  .set input[type=checkbox]::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--fg); transition:left .15s; }
+  .set input[type=checkbox]:checked { background:var(--ok); } .set input[type=checkbox]:checked::after { left:23px; }
+  .set input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  .set.wrong input { border-color:var(--bad); } .set.wrong .sub { color:var(--bad); }
+  @media (max-width:700px) { .tabs { flex-wrap:wrap; } .sets { grid-template-columns:minmax(0,1fr); } .set input[type=number] { font-size:16px; } }
   dialog#pics { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:16px; max-width:640px; width:calc(100% - 32px); }
   dialog#pics::backdrop { background:rgba(0,0,0,.7); }
   #picsBody { display:grid; grid-template-columns:1fr 1fr; gap:12px; } #picsBody img { width:100%; height:auto; border-radius:14px; display:block; } #picsBody figure { margin:0; text-align:center; } 
@@ -129,12 +141,19 @@
     <div class="tabs" role="tablist">
       <button role="tab" id="tabPlayers" aria-selected="true" aria-controls="pPlayers">👥 Players</button>
       <button role="tab" id="tabFests" aria-selected="false" aria-controls="pFests">🎉 Festivals</button>
+      <button role="tab" id="tabSets" aria-selected="false" aria-controls="pSets">⚙️ Settings</button>
     </div>
 
     <div id="pFests" role="tabpanel" aria-labelledby="tabFests" hidden>
       <p class="sub" style="margin:0">Choose a start and end date for each festival, then press Save. The game shows that look on those days, both days included. No dates = off. Works in game version 1.51 and newer; players get changes the next time they open the game. Tap a picture to see it bigger.</p>
       <div class="fests" id="fests"></div>
       <div class="festsave"><button class="primary" id="festSave" disabled>Save dates</button><span class="sub" id="festMsg" role="status">Loading...</span></div>
+    </div>
+
+    <div id="pSets" role="tabpanel" aria-labelledby="tabSets" hidden>
+      <p class="sub" style="margin:0">Change how the game works for every player, then press Save. Works in game version 1.64 and newer; players get changes the next time they open the game, or within 30 minutes if it is already open.</p>
+      <div class="sets" id="sets"></div>
+      <div class="festsave"><button class="primary" id="setSave" disabled>Save settings</button><button id="setReset" disabled>Set all to normal</button><span class="sub" id="setMsg" role="status">Loading...</span></div>
     </div>
 
     <div id="pPlayers" role="tabpanel" aria-labelledby="tabPlayers">
@@ -268,7 +287,11 @@ function listen() {
   unsubs = [
     onSnapshot(collection(db, "installs"), s => { instDocs = s.docs; build(); }, fail),
     onSnapshot(collection(db, "leaderboard"), s => { lbDocs = s.docs; build(); }, fail),
-    onSnapshot(doc(db, "config", "festivals"), s => { if (!festDirty) { drawFests(s.exists() ? s.data().items || {} : {}); if ($("festMsg").textContent === "Loading...") $("festMsg").textContent = ""; } }, festFail)
+    onSnapshot(doc(db, "config", "festivals"), s => { if (!festDirty) { drawFests(s.exists() ? s.data().items || {} : {}); if ($("festMsg").textContent === "Loading...") $("festMsg").textContent = ""; } }, festFail),
+    onSnapshot(doc(db, "config", "settings"), s => {
+      setStored = s.exists() ? s.data().values || {} : {};
+      if (!setDirty) { drawSets(setStored); if ($("setMsg").textContent === "Loading...") $("setMsg").textContent = ""; }
+    }, setFail)
   ];
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && players.length) { stats(); render(); } });
@@ -333,12 +356,11 @@ function build() {
 }
 
 // ---- Tabs ----
-function openTab(fests) {
-  show("pFests", fests); show("pPlayers", !fests);
-  $("tabFests").setAttribute("aria-selected", fests); $("tabPlayers").setAttribute("aria-selected", !fests);
+const TABS = ["Players", "Fests", "Sets"];
+function openTab(name) {
+  TABS.forEach(t => { show("p" + t, t === name); $("tab" + t).setAttribute("aria-selected", t === name); });
 }
-$("tabPlayers").onclick = () => openTab(false);
-$("tabFests").onclick = () => openTab(true);
+TABS.forEach(t => { $("tab" + t).onclick = () => openTab(t); });
 
 // ---- Festivals: the looks are built into the game; the days are chosen here. ----
 const FESTIVALS = [
@@ -412,6 +434,106 @@ $("festSave").onclick = async () => {
     $("festMsg").textContent = "Could not save: " + (e.code || e.message) + ". Check that the new Firestore rules are published.";
   }
   $("festSave").disabled = false;
+};
+
+// ---- Settings: the game has the same list, with the same normal, lowest and highest values, in GameConfig.kt. ----
+// [key, label, hint, normal, lowest, highest]. Lowest 0 and highest 1 = an on/off switch.
+const SETTINGS = [
+  { title: "📺 Ads", note: "", items: [
+    ["banner_home", "Banner on the home screen", "", 1, 0, 1],
+    ["banner_game", "Banner during a game", "", 1, 0, 1],
+    ["full_ads", "Full-screen ads", "", 1, 0, 1],
+    ["games_per_ad", "Full-screen ad after every … finished games", "Counted from when the player opens the game.", 1, 1, 20],
+    ["unfinished_per_ad", "Full-screen ad after every … games left unfinished", "Counted from when the player opens the game.", 3, 1, 20],
+    ["continue_ad", "Continue by watching an ad", "Off = no Continue button after game over.", 1, 0, 1],
+    ["undo_ad", "Undo by watching an ad", "Off = only free Undos work.", 1, 0, 1]
+  ] },
+  { title: "🪙 Coins players earn", note: "", items: [
+    ["points_per_coin", "Points needed for 1 coin (Classic)", "A smaller number gives more coins.", 250, 10, 10000],
+    ["coins_game_max", "Most coins from points in one game", "", 80, 0, 5000],
+    ["coins_perfect", "Coins for a Perfect Clear", "", 5, 0, 1000],
+    ["coins_quest", "Coins for clearing a Quest level", "", 10, 0, 1000],
+    ["coins_star", "Extra coins for each Quest star", "", 5, 0, 1000],
+    ["festival_gift", "Coins in the festival gift", "", 100, 1, 10000]
+  ] },
+  { title: "↩️ Free Undos", note: "Daily streak: day 7 is followed by day 1 again.", items: [
+    ["chest_undos", "Inside each treasure chest", "", 3, 1, 50],
+    ["streak_1", "Daily streak, day 1", "", 1, 1, 50],
+    ["streak_2", "Daily streak, day 2", "", 1, 1, 50],
+    ["streak_3", "Daily streak, day 3", "", 2, 1, 50],
+    ["streak_4", "Daily streak, day 4", "", 1, 1, 50],
+    ["streak_5", "Daily streak, day 5", "", 2, 1, 50],
+    ["streak_6", "Daily streak, day 6", "", 2, 1, 50],
+    ["streak_7", "Daily streak, day 7", "", 5, 1, 50]
+  ] },
+  { title: "🛍️ Shop prices in coins", note: "0 = free offer. Players keep what they took, even if the price goes up later. Brick, Gloss and Sky Blue are always free.", items: [
+    ["price_jelly", "Jelly blocks", "", 500, 0, 100000],
+    ["price_gem", "Gem blocks", "", 1000, 0, 100000],
+    ["price_pixel", "Pixel blocks", "", 500, 0, 100000],
+    ["price_wood", "Wood blocks", "", 500, 0, 100000],
+    ["price_biscuit", "Biscuit blocks", "", 500, 0, 100000],
+    ["price_midnight", "Midnight theme", "", 500, 0, 100000],
+    ["price_candy", "Candy theme", "", 500, 0, 100000],
+    ["price_ocean", "Ocean Teal theme", "", 1000, 0, 100000],
+    ["price_peach", "Peach Sunset theme", "", 1000, 0, 100000],
+    ["price_indigo", "Night Indigo theme", "", 1000, 0, 100000]
+  ] },
+  { title: "🔔 Reminders", note: "", items: [
+    ["reminders", "Come back and play reminders", "Sent at 7 am, 1 pm and 7 pm.", 1, 0, 1],
+    ["reminder_gap_hours", "Skip if played in the last … hours", "", 3, 1, 72]
+  ] }
+];
+const SET_LIST = SETTINGS.flatMap(g => g.items).map(([key, label, hint, normal, min, max]) => ({ key, label, hint, normal, min, max, sw: max === 1 }));
+let setDirty = false, setEdits = 0, setStored = {};
+function setFail(e) {
+  $("setSave").disabled = $("setReset").disabled = true;
+  $("setMsg").textContent = "Could not load the settings: " + (e.code || e.message) + ". Publish the new Firestore rules, then reload this page.";
+}
+function drawSets(values) {
+  $("sets").innerHTML = SETTINGS.map(g => `<div class="card"><h3>${g.title}</h3>${g.note ? `<p class="sub" style="margin:0 0 8px">${esc(g.note)}</p>` : ""}` + g.items.map(([key]) => {
+    const s = SET_LIST.find(x => x.key === key);
+    const v = Number.isInteger(values[key]) ? Math.min(s.max, Math.max(s.min, values[key])) : s.normal;
+    const input = s.sw ? `<input type="checkbox" role="switch" id="set_${key}"${v ? " checked" : ""}>`
+      : `<input type="number" inputmode="numeric" id="set_${key}" min="${s.min}" max="${s.max}" step="1" value="${v}">`;
+    return `<div class="set" data-s="${key}"><div class="txt"><label for="set_${key}">${esc(s.label)}</label><span class="sub"></span></div>${input}</div>`;
+  }).join("") + "</div>").join("");
+  $("setSave").disabled = $("setReset").disabled = false;
+  setStates();
+}
+/** The number on the page, or null if it is not a whole number the game accepts. */
+function readSet(s) {
+  const el = $("set_" + s.key);
+  if (s.sw) return el.checked ? 1 : 0;
+  const n = el.value.trim() === "" ? NaN : Number(el.value);
+  return Number.isInteger(n) && n >= s.min && n <= s.max ? n : null;
+}
+function setStates() {
+  SET_LIST.forEach(s => {
+    const row = document.querySelector(`.set[data-s="${s.key}"]`), v = readSet(s), sub = row.querySelector(".sub");
+    row.classList.toggle("wrong", v === null);
+    const normal = s.sw ? (s.normal ? "on" : "off") : s.normal.toLocaleString("en-IN");
+    sub.innerHTML = v === null ? `Type a whole number from ${s.min} to ${s.max.toLocaleString("en-IN")}.`
+      : [v !== s.normal ? `<b>Changed</b> (normal: ${normal})` : "", esc(s.hint)].filter(Boolean).join(" · ");
+  });
+}
+const setEdited = () => { setDirty = true; setEdits++; $("setMsg").textContent = "Not saved yet."; setStates(); };
+$("sets").addEventListener("input", setEdited);
+$("setReset").onclick = () => { drawSets({}); setEdited(); $("setMsg").textContent = "All set to normal. Press Save to use it."; };
+$("setSave").onclick = async () => {
+  const wrong = SET_LIST.find(s => readSet(s) === null);
+  if (wrong) { $("setMsg").textContent = "Check the number for: " + wrong.label; $("set_" + wrong.key).focus(); return; }
+  // Only changed settings are stored; anything this page does not know (from a newer page) is left as it is.
+  const values = { ...setStored };
+  SET_LIST.forEach(s => { const v = readSet(s); if (v === s.normal) delete values[s.key]; else values[s.key] = v; });
+  $("setSave").disabled = $("setReset").disabled = true; $("setMsg").textContent = "Saving...";
+  const edits = setEdits; // typing while the save is on its way stays "not saved"
+  try {
+    await setDoc(doc(db, "config", "settings"), { values, updated: serverTimestamp() });
+    if (edits === setEdits) { setDirty = false; $("setMsg").textContent = "Saved. Players get it the next time they open the game."; }
+  } catch (e) {
+    $("setMsg").textContent = "Could not save: " + (e.code || e.message) + ". Check that the new Firestore rules are published.";
+  }
+  $("setSave").disabled = $("setReset").disabled = false;
 };
 
 // Server-side style checks for players whose numbers can't come from real play.
