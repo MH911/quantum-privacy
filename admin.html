@@ -130,6 +130,7 @@
   dialog#det::backdrop { background:rgba(0,0,0,.6); }
   dialog#det h3 { font-size:18px; } dialog#det dl { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0; }
   dialog#det dt { color:var(--mut); } dialog#det dd { margin:0; overflow-wrap:anywhere; }
+td.acts{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -235,7 +236,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, deleteDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, doc, deleteDoc, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDleR5xrPeBA8x_vYfGeedpdgC3h3hmvIk",
@@ -895,7 +896,7 @@ function render() {
     `<td class="num r">${p.classic.toLocaleString()}</td>` +
     `<td class="r"><span class="pill">Lv ${p.quest}</span>${p.stars !== null ? ` <span class="sub">★${p.stars}</span>` : ""}</td>` +
     `<td class="seen">${lastSeen(p)}</td>` +
-    `<td><button class="small warn" data-del="${esc(p.id)}" title="Delete this player">Delete</button></td></tr>`
+    `<td class="acts"><button class="small" data-reset="${esc(p.id)}" title="Start this player again from 0">Reset to 0</button> <button class="small warn" data-del="${esc(p.id)}" title="Delete this player">Delete</button></td></tr>`
   ).join("") : '<tr><td colspan="9" class="msg">No matching players.</td></tr>';
   $("count").textContent = `Showing ${list.length} of ${players.length} players. "Online now" means the game is open on screen (it checks in every minute and reports the moment the player leaves). Updates live.`;
   document.querySelectorAll("th[data-k]").forEach(th => { th.classList.toggle("sorted", th.dataset.k === sortKey); th.classList.toggle("asc", th.dataset.k === sortKey && sortDir === 1); });
@@ -920,6 +921,7 @@ function openDet(id) {
 $("detClose").onclick = () => $("det").close();
 $("rows").addEventListener("click", async e => {
   const d = e.target.closest("[data-det]"); if (d) { openDet(d.dataset.det); return; }
+  const rid = e.target.dataset && e.target.dataset.reset; if (rid) { resetPlayer(rid, e.target); return; }
   const id = e.target.dataset && e.target.dataset.del; if (!id) return;
   const p = players.find(x => x.id === id);
   if (prompt(`Delete "${p && p.name}" from the admin list and the leaderboard?\nThis cannot be undone. Type DELETE to confirm.`) !== "DELETE") return;
@@ -928,6 +930,39 @@ $("rows").addEventListener("click", async e => {
     if (!p.noRecord) await deleteDoc(doc(db, "installs", p.id));
   } catch (err) { alert("Could not delete: " + (err.code || err.message)); }
 });
+// Every weekly board id from the first one (2026-W50) to next year; deleting one that doesn't exist is fine.
+function weekIds() {
+  const out = [], last = new Date().getFullYear() + 1;
+  for (let y = 2026; y <= last; y++) for (let w = 1; w <= 53; w++) {
+    const id = `${y}-W${String(w).padStart(2, "0")}`;
+    if (id >= "2026-W50") out.push(id);
+  }
+  return out;
+}
+// "Reset to 0": deletes the player's online scores and tells their phone to start again from 0
+// (scores, Quest levels and stars, coins, bought items, XP, league and saved games). Sound and name stay.
+async function resetPlayer(id, btn) {
+  const p = players.find(x => x.id === id); if (!p) return;
+  if (prompt(`Reset "${p.name}" to 0?\nTheir scores, Quest levels, stars, coins and bought items start again from 0. Their phone resets the next time the game opens with internet.\nType RESET to confirm.`) !== "RESET") return;
+  btn.disabled = true; btn.textContent = "Resetting…";
+  try {
+    const keys = [...new Set([p.id, p.uid].filter(Boolean))];
+    for (const k of keys) await setDoc(doc(db, "resets", k), { at: serverTimestamp() });
+    if (p.uid) {
+      await deleteDoc(doc(db, "leaderboard", p.uid));
+      const weeks = weekIds();
+      for (let i = 0; i < weeks.length; i += 400) {
+        const b = writeBatch(db);
+        weeks.slice(i, i + 400).forEach(w => b.delete(doc(db, "weekly", w, "scores", p.uid)));
+        await b.commit();
+      }
+    }
+    alert(`"${p.name}" is reset. Their phone starts again from 0 the next time the game opens with internet (version 2.0.2 or newer).`);
+  } catch (err) {
+    alert("Could not reset: " + (err.code || err.message) + (err.code === "permission-denied" ? "\nPublish the new Firebase rules (with the resets part) first." : ""));
+  }
+  btn.disabled = false; btn.textContent = "Reset to 0";
+}
 $("csv").onclick = () => {
   const head = ["Player", "Google account", "Country", "Phone", "Best score", "Quest level", "Stars", "Last seen"];
   const cell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
