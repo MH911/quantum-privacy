@@ -466,6 +466,9 @@ const SETTINGS = [
   { title: "📱 App icon", note: "The icon on the player's home screen. It changes about 2 minutes after the player leaves the game, so the game is never closed while playing. Works in game version 1.66 and newer.", items: [
     ["app_icon", "App icon", "", 0, 0, 7]
   ] },
+  { title: "🧩 Classic difficulty", note: "0 = pieces are random after the first few thousand points, so players can lose (like other block games). 100 = the old way: the game picks pieces that fit, so games last very long. Try 0-30. Works from the next game update.", items: [
+    ["classic_help", "Help with pieces that fit (0 = random)", "0 = random pieces, 100 = always pieces that fit.", 0, 0, 100]
+  ] },
   { title: "📺 Ads", note: "", items: [
     ["banner_home", "Banner on the home screen", "", 1, 0, 1],
     ["banner_game", "Banner during a game", "", 1, 0, 1],
