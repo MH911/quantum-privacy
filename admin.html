@@ -483,7 +483,7 @@ const SETTINGS = [
     ["coins_star", "Extra coins for each Quest star", "", 5, 0, 1000],
     ["festival_gift", "Coins in the festival gift", "", 100, 1, 10000]
   ] },
-  { title: "↩️ Free Undos", note: "Daily streak: day 7 is followed by day 1 again.", items: [
+  { title: "↩️ Free Undos", note: "Daily streak: day 7 is followed by day 1 again. The WhatsApp gift is given when the player picks WhatsApp on the share screen (game version 2.0.3 and newer).", items: [
     ["chest_undos", "Inside each treasure chest", "", 3, 1, 50],
     ["streak_1", "Daily streak, day 1", "", 1, 1, 50],
     ["streak_2", "Daily streak, day 2", "", 1, 1, 50],
@@ -491,7 +491,8 @@ const SETTINGS = [
     ["streak_4", "Daily streak, day 4", "", 1, 1, 50],
     ["streak_5", "Daily streak, day 5", "", 2, 1, 50],
     ["streak_6", "Daily streak, day 6", "", 2, 1, 50],
-    ["streak_7", "Daily streak, day 7", "", 5, 1, 50]
+    ["streak_7", "Daily streak, day 7", "", 5, 1, 50],
+    ["share_undos", "Sharing the board on WhatsApp, once a day (0 = off)", "", 1, 0, 10]
   ] },
   { title: "🛍️ Shop prices in coins", note: "0 = free offer. Players keep what they took, even if the price goes up later. Brick, Gloss and Sky Blue are always free.", items: [
     ["price_jelly", "Jelly blocks", "", 500, 0, 100000],
@@ -658,6 +659,8 @@ const WORDS = [
     ["to_map", "Last Quest level won, button", "BACK TO MAP", 16, ""],
     ["share", "Share button", "SHARE BOARD", 16, ""],
     ["home", "Home button", "HOME", 10, ""],
+    ["share_gift", "Under the share button, WhatsApp gift", "🎁 Share on WhatsApp: +{n} free Undo", 50, "{n} = free Undos. Works in game version 2.0.3 and newer."],
+    ["share_got", "WhatsApp gift given", "🎁 +{n} free Undo for sharing!", 50, "{n} = free Undos"],
     ["ask_stars", "Ask to sign in after a Quest level", "🏆 Show your stars to the world!", 60, ""],
     ["ask_score", "Ask to sign in after a best score", "🏆 Put {n} on the world leaderboard!", 60, "{n} = the score"]
   ] },
