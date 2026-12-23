@@ -473,7 +473,8 @@ const SETTINGS = [
     ["games_per_ad", "Full-screen ad after every … finished games", "Counted from when the player opens the game.", 1, 1, 20],
     ["unfinished_per_ad", "Full-screen ad after every … games left unfinished", "Counted from when the player opens the game.", 3, 1, 20],
     ["continue_ad", "Continue by watching an ad", "Off = no Continue button after game over.", 1, 0, 1],
-    ["undo_ad", "Undo by watching an ad", "Off = only free Undos work.", 1, 0, 1]
+    ["undo_ad", "Undo by watching an ad", "Off = only free Undos work.", 1, 0, 1],
+    ["rate_ask", "Ask for a Play Store rating", "Google's rating pop-up after a new best score or a Quest level won; at most 3 times, 30 days apart. Game version 2.0.4 and newer.", 1, 0, 1]
   ] },
   { title: "🪙 Coins players earn", note: "", items: [
     ["points_per_coin", "Points needed for 1 coin (Classic)", "A smaller number gives more coins.", 250, 10, 10000],
@@ -492,7 +493,8 @@ const SETTINGS = [
     ["streak_5", "Daily streak, day 5", "", 2, 1, 50],
     ["streak_6", "Daily streak, day 6", "", 2, 1, 50],
     ["streak_7", "Daily streak, day 7", "", 5, 1, 50],
-    ["share_undos", "Sharing the board on WhatsApp, once a day (0 = off)", "", 1, 0, 10]
+    ["share_undos", "Sharing the board on WhatsApp, once a day (0 = off)", "", 1, 0, 10],
+    ["invite_undos", "Invite a friend: each player gets (0 = off)", "When a friend installs with the invite link, both get this many. Up to 20 friends per player. Game version 2.0.4 and newer.", 3, 0, 20]
   ] },
   { title: "🛍️ Shop prices in coins", note: "0 = free offer. Players keep what they took, even if the price goes up later. Brick, Gloss and Sky Blue are always free.", items: [
     ["price_jelly", "Jelly blocks", "", 500, 0, 100000],
@@ -661,6 +663,11 @@ const WORDS = [
     ["home", "Home button", "HOME", 10, ""],
     ["share_gift", "Under the share button, WhatsApp gift", "🎁 Share on WhatsApp: +{n} free Undo", 50, "{n} = free Undos. Works in game version 2.0.3 and newer."],
     ["share_got", "WhatsApp gift given", "🎁 +{n} free Undo for sharing!", 50, "{n} = free Undos"],
+    ["invite", "Invite button and share title", "🎁 Invite friends", 24, "On the home screen. Game version 2.0.4 and newer."],
+    ["invite_sub", "Under the invite button", "You both get {n} free Undos", 40, "{n} = free Undos"],
+    ["invite_text", "Invite message", "🧩 Play Quantum Grid with me! Install with my link and we both get {n} free Undos 🎁", 160, "{n} = free Undos. The link is added after it."],
+    ["invite_welcome", "New player who came from an invite", "🎁 +{n} free Undos from your friend's invite!", 60, "{n} = free Undos"],
+    ["invite_joined", "Friends joined with your invite", "🎉 {f} friend(s) joined with your invite! +{n} free Undos", 70, "{f} = friends, {n} = free Undos"],
     ["ask_stars", "Ask to sign in after a Quest level", "🏆 Show your stars to the world!", 60, ""],
     ["ask_score", "Ask to sign in after a best score", "🏆 Put {n} on the world leaderboard!", 60, "{n} = the score"]
   ] },
